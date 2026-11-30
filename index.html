@@ -152,6 +152,37 @@ td input.price{width:84px}
 .pickgrid label{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
 .pickgrid label.S{border-left:4px solid var(--ink)}.pickgrid label.N{border-left:4px solid #d9c4b1}
 .pickgrid small{display:block;color:var(--muted);font-weight:600}
+.sheet.wide{max-width:98vw;width:98vw}
+.sheet.wide table{font-size:12.5px}.sheet.wide td b{font-size:13px}
+.sheet.wide th{letter-spacing:.04em!important}
+.sheet.wide .av{font-size:11px;line-height:1.35;color:var(--muted);white-space:nowrap;text-align:right}.sheet.wide .av b{color:var(--ink);font-size:11px}
+@media(min-width:800px){.sheet.wide{padding:16px 16px 26px}}
+.sheet.wide th{font-size:10px;padding:7px 5px;white-space:normal}
+.sheet.wide td{padding:6px 5px}
+.sheet.wide td input{width:50px;padding:6px 5px;font-size:13px}
+.sheet.wide td input.price{width:58px}
+.sheet.wide .pickbtn{min-width:96px;font-size:10.5px;padding:4px 6px}
+.tablewrap{scrollbar-width:auto;scrollbar-color:var(--brown) #efe6dc}
+.tablewrap::-webkit-scrollbar{height:12px}.tablewrap::-webkit-scrollbar-thumb{background:var(--brown);border-radius:6px}.tablewrap::-webkit-scrollbar-track{background:#efe6dc}
+.hslide{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:700}
+.hslide input{flex:1;accent-color:var(--brown);height:28px}
+.card.tf{cursor:pointer}.card.tf:hover{border-color:var(--brown)}.card.tf.on{outline:2px solid var(--ink);outline-offset:-2px}
+.group h3.clk{cursor:pointer}.group h3.clk:hover{text-decoration:underline}
+.aibox{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:14px}
+.aibox textarea{width:100%;min-height:54px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;outline:none;font-size:16px;resize:vertical}
+.aichg{margin:8px 0;padding-left:18px}.aichg li{margin:3px 0}
+.review h2{font-family:'Josefin Sans';font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--brown);margin:16px 0 6px}
+.userchip{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:14px 0}
+.tile{border:2px solid var(--line);background:var(--white);border-radius:14px;padding:18px 10px;font-weight:800;font-size:18px;cursor:pointer}
+.tile small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:4px}
+.tile.on{border-color:var(--brown);background:#fbf3ec}
+.pin{font-size:32px!important;letter-spacing:.4em;text-align:center;font-weight:800}
+.opstat{font-weight:800;white-space:nowrap}.opstat.ok{color:var(--green)}.opstat.bad{color:var(--red)}.opstat.none{color:var(--muted)}
+.cagebar{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+nav #userBox .btn{font-family:'Mulish',sans-serif;letter-spacing:0;text-transform:none;font-size:14px;padding:8px 12px;border:1px solid var(--brown);border-radius:10px;color:#fff;background:var(--brown);border-bottom-width:1px}
+nav #userBox .btn.ghost{background:transparent;color:var(--brown)}nav #userBox .btn.dark{background:var(--ink);border-color:var(--ink)}
+nav{flex-wrap:wrap;align-items:center}
 /* Events */
 .ev-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .ev-card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}
@@ -195,7 +226,9 @@ td input.price{width:84px}
   <button class="active" data-tab="items">Items</button>
   <button data-tab="events">Events</button>
   <button data-tab="history">History</button>
+  <button data-tab="openings">Openings</button>
   <button data-tab="settings">Settings</button>
+  <div id="userBox" style="margin-left:auto;display:flex;gap:8px;align-items:center;padding-bottom:4px"></div>
 </nav>
 
 <main>
@@ -232,7 +265,31 @@ td input.price{width:84px}
     </table></div>
   </section>
 
+  <section class="view" id="v-openings">
+    <div class="toolbar">
+      <select class="search" id="opWho" style="flex:0 1 240px"><option value="">Everyone</option></select>
+      <select class="search" id="opCage" style="flex:0 1 220px"><option value="">All cages</option></select>
+      <label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="opFlag"> Only ⚠ nothing noted</label>
+    </div>
+    <div id="opList"></div>
+  </section>
+
   <section class="view" id="v-settings">
+    <div id="setLock" class="banner" style="display:none"></div>
+    <div id="setBody">
+    <div class="group">
+      <h3>Staff & access codes</h3>
+      <p class="sub">Each person signs in on the iPad with their 4-digit code; everything they take is signed with their name. <b>Team</b> accounts (e.g. Cuisine) share one code and must type who is taking.</p>
+      <div id="staffList"></div>
+      <div class="toolbar" style="margin-top:6px"><input class="search" id="newStaff" placeholder="Add a person or team…" style="max-width:280px">
+        <label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="newStaffTeam"> Team (shared code)</label><button class="btn" id="addStaffBtn">Add</button></div>
+    </div>
+    <div class="group">
+      <h3>Cages (locked storage)</h3>
+      <div id="cageList"></div>
+      <div class="toolbar" style="margin-top:6px"><input class="search" id="newCage" placeholder="Cage name, e.g. Cage frigo 2" style="max-width:280px">
+        <select class="search" id="newCageLoc" style="flex:0 1 200px"></select><button class="btn" id="addCageBtn">Add</button></div>
+    </div>
     <div class="group">
       <h3>Staff names ("By" list)</h3>
       <div id="names"></div>
@@ -252,6 +309,14 @@ td input.price{width:84px}
       <div class="toolbar" style="margin-top:8px"><button class="btn" id="tplListsSave">Save lists</button></div>
     </div>
     <div class="group">
+      <h3>AI assistant</h3>
+      <p class="sub">Uses Claude through your own Anthropic API key (console.anthropic.com). The key is saved <b>on this device only</b>, never in the shared database.</p>
+      <div class="toolbar"><input class="search" id="aiKeyIn" type="password" placeholder="sk-ant-…" autocomplete="off" style="max-width:360px">
+        <select class="search" id="aiModelIn" style="flex:0 1 220px"><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (cheaper)</option></select>
+        <button class="btn" id="aiKeySave">Save</button><button class="btn ghost" id="aiKeyDel">Remove key</button></div>
+      <p class="sub" id="aiKeyState"></p>
+    </div>
+    <div class="group">
       <h3>Drink parameters (mixer cost)</h3>
       <div class="toolbar"><label class="sub">Oz of alcohol per drink <input class="search" id="pOz" inputmode="decimal" style="max-width:110px;min-width:0"></label>
         <label class="sub">Mixer cost per drink ($) <input class="search" id="pMix" inputmode="decimal" style="max-width:110px;min-width:0"></label>
@@ -269,6 +334,7 @@ td input.price{width:84px}
       <h3>Test mode</h3>
       <p class="sub">Data is saved on this device only until Firebase is connected.</p>
       <button class="btn danger" id="resetBtn">Reset all test data</button>
+    </div>
     </div>
   </section>
 </main>
@@ -293,7 +359,7 @@ const firebaseConfig = {
 };
 const LOCAL = firebaseConfig.apiKey === "PASTE_HERE";
 
-const C = { items: "bar_items", moves: "bar_movements", events: "bar_events", meta: "bar_meta" };
+const C = { items: "bar_items", moves: "bar_movements", events: "bar_events", meta: "bar_meta", openings: "bar_openings" };
 const LOCATIONS = ["Alcohol Fridge", "Office Shelf", "Estelle"];
 const CATEGORIES = ["White Wine","Red Wine","Rosé","Sparkling & Champagne","Beer","Vodka","Gin","Rum","Whisky & Scotch","Tequila","Cognac & Brandy","Liqueurs & Aperitifs","Other"];
 const DEFAULT_NAMES = ["Adam"];
@@ -318,7 +384,7 @@ const DEFAULT_PACK = ["Shakers", "Jiggers", "Bar spoons", "Hawthorne strainers",
   "Garbage bags", "Recycling bins", "Tablecloths", "Bar menu / signage", "Card reader / float"];
 const mixerList = () => templates?.["Mixers"] || DEFAULT_MIXERS;
 const packTpl = () => templates?.["Bar pack list"] || DEFAULT_PACK;
-let evTab = "alcohol";
+let evTab = "alcohol", reviewPull = false, ai = { open: false, loading: false, result: null, error: "", prompt: "" };
 const basicList = () => templates?.["Basic bar"] || DEFAULT_BASIC.map(([name, format]) => ({ name, format }));
 const STAMP = { S: "Stamped", N: "Not stamped", mix: "Mix" };
 const stTag = k => `<span class="st ${k}">${k === "S" ? "Stamped" : k === "N" ? "Not stamped" : "Mix"}</span>`;
@@ -584,7 +650,24 @@ const del = (col, id) => store.batch([{ op: "del", col, id }]);
    ===================================================================== */
 let items = {}, moves = [], events = {}, names = [...DEFAULT_NAMES], totals = {};
 let fmtSel = null, locSel = null;
-let showEmpty = false;
+/* ---------- Staff sign-in & cage openings ---------- */
+const DEFAULT_STAFF = [{ name: "Adam", admin: true }, { name: "Dan" }, { name: "Karina" }, { name: "Alicia" }, { name: "Ben" }, { name: "Cuisine", team: true }];
+const DEFAULT_CAGES = [{ name: "Cage frigo", location: "Alcohol Fridge" }];
+let staff = DEFAULT_STAFF, cages = DEFAULT_CAGES, openings = [], session = null, loginSel = null, opDraft = null;
+const SESSION_MIN = 15;
+async function pinHash(name, pin) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`tb-bar|${name}|${pin}`));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function loadSession() { try { const x = JSON.parse(sessionStorage.getItem("barinv_session")); if (x && Date.now() - x.last < SESSION_MIN * 60000) session = x; } catch {} }
+function touchSession() { if (session) { session.last = Date.now(); try { sessionStorage.setItem("barinv_session", JSON.stringify(session)); } catch {} } }
+function setSession(x) { session = x; if (x) touchSession(); else { try { sessionStorage.removeItem("barinv_session"); } catch {} } renderUser(); renderSettings(); }
+const isAdmin = () => !!session && !!staff.find(p => p.name === session.account)?.admin;
+const noAdminYet = () => !staff.some(p => p.admin && p.pinHash);
+loadSession();
+setInterval(() => { if (session && Date.now() - session.last > SESSION_MIN * 60000) { setSession(null); toast("Signed out (inactive)"); } }, 30000);
+["click", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => touchSession(), { passive: true }));
+let showEmpty = false, typeFilter = null;
 let locFilter = "All", evFilter = "Active", stampSel = (() => { try { return localStorage.getItem("barinv_stamp") === "S" ? "S" : "N"; } catch { return "N"; } })();
 let sheetKind = null, currentId = null, mode = "remove", editing = false;
 let evDraft = null, saveTimer = null;
@@ -635,7 +718,7 @@ const stockT = id => (totals[id] || {}).t || 0;
 const lineName = l => `${items[l.itemId]?.name || l.name} · ${l.format}`;
 const mvLabel = r => (r.type === "add" ? "+" : r.type === "remove" ? "−" : "= ") + fmt(r.qty);
 const mvCell = r => `${mvLabel(r)} <span class="split">${esc(r.format || "")} · ${esc(locOf(r))}</span> ${stTag(r.stamp === "S" ? "S" : "N")}`;
-const byName = () => { const n = pref.get("by"); return n || names[0] || "—"; };
+const byName = () => session?.display || pref.get("by") || "—";
 const moveOp = (itemId, type, qty, extra = {}) => ({ op: "set", col: C.moves, id: store.newId(),
   data: { itemId, itemName: items[itemId]?.name || "", type, qty: r2(qty), event: "", by: byName(), note: "", ts: Date.now(), ...extra } });
 
@@ -653,9 +736,11 @@ const moveOp = (itemId, type, qty, extra = {}) => ({ op: "set", col: C.moves, id
   await seedIfNeeded();
   store.listen(C.items, docs => { items = {}; docs.forEach(d => items[d.id] = d); recomputeTotals(); renderAll(); });
   store.listen(C.moves, docs => { moves = docs; recomputeTotals(); renderAll(); });
+  store.listen(C.openings, docs => { openings = docs; renderOpenings(); if (sheetKind === "cage") renderSheet(); });
   store.listen(C.events, docs => { events = {}; docs.forEach(d => events[d.id] = d); renderEvents(); refreshSheet(); });
   store.listenDoc(C.meta, "settings", d => { if (d && Array.isArray(d.names)) names = d.names;
-    if (d?.params) params = { ...params, ...d.params }; if (d?.templates) templates = d.templates; renderSettings(); refreshSheet(); });
+    if (d?.params) params = { ...params, ...d.params };
+    if (Array.isArray(d?.staff)) staff = d.staff; if (Array.isArray(d?.cages)) cages = d.cages; renderUser(); renderOpenings(); if (d?.templates) templates = d.templates; renderSettings(); refreshSheet(); });
 })();
 
 async function seedIfNeeded() {
@@ -706,7 +791,7 @@ function renderValue(L) {
   }
   $("#valueCards").innerHTML = `<div class="cards" style="margin-top:0">
     <div class="card hl"><div class="k">Inventory value${L ? " · " + esc(L) : ""} · before tax</div><div class="v">${money(total)}</div></div>
-    ${TYPES.map(([ty]) => `<div class="card"><div class="k">${ty}</div><div class="v" style="font-size:21px">${money(v[ty] || 0)}</div></div>`).join("")}</div>
+    ${TYPES.map(([ty]) => `<div class="card tf ${typeFilter === ty ? "on" : ""}" data-type="${esc(ty)}"><div class="k">${ty}${typeFilter === ty ? " ✕" : ""}</div><div class="v" style="font-size:21px">${money(v[ty] || 0)}</div></div>`).join("")}</div>
     ${missing.length ? `<details class="sub" style="margin:-4px 0 14px"><summary>⚠ ${missing.length} item(s) in stock without a price — not counted in the value</summary>${missing.map(esc).join(" · ")}</details>` : ""}`;
 }
 function renderList() {
@@ -717,12 +802,12 @@ function renderList() {
   renderValue(L);
   const has = it => L ? stockLoc(it.id, L) > 0 : stockT(it.id) > 0;
   const list = Object.values(items).filter(it => (showEmpty ? (!L || it.location === L || has(it)) : has(it)) &&
-    (!q || [it.name, it.category, it.location].join(" ").toLowerCase().includes(q)));
+    (!typeFilter || typeOf(it.category) === typeFilter) && (!q || [it.name, it.category, it.location].join(" ").toLowerCase().includes(q)));
   if (!list.length) { $("#itemList").innerHTML = `<div class="empty">${Object.keys(items).length ? "No item found." : "No items yet."}</div>`; return; }
   const byCat = {}; for (const it of list) (byCat[it.category || "Other"] ??= []).push(it);
   const ord = c => { const i = CATEGORIES.indexOf(c); return i < 0 ? 99 : i; };
   $("#itemList").innerHTML = Object.keys(byCat).sort((a, b) => ord(a) - ord(b) || a.localeCompare(b)).map(c => `
-    <div class="group"><h3>${esc(c)}</h3><div class="list">
+    <div class="group"><h3 class="clk" data-type="${esc(typeOf(c))}" title="Show only ${esc(typeOf(c))}">${esc(c)}</h3><div class="list">
     ${byCat[c].sort((a, b) => a.name.localeCompare(b.name)).map(it => { const t = L ? r2(stockLoc(it.id, L)) : stockT(it.id);
       const where = L ? "" : LOCATIONS.filter(x => stockLoc(it.id, x) > 0).join(", ");
       const fl = fmtsOf(it).filter(f => stock(it.id, f, "S", L) + stock(it.id, f, "N", L) > 0);
@@ -735,22 +820,37 @@ function renderList() {
 }
 
 /* ---------- Item sheet ---------- */
-function openSheet(kind, id) { sheetKind = kind; currentId = id; editing = id === "__new"; mode = "remove"; evTab = "alcohol"; openPick = null;
+function openSheet(kind, id) { sheetKind = kind; currentId = id; editing = id === "__new"; mode = "remove"; evTab = "alcohol"; openPick = null; reviewPull = false;
+  ai = { open: false, loading: false, result: null, error: "", prompt: "" };
   if (kind === "item" && items[id]) { locSel = locFilter !== "All" ? locFilter : bestLoc(id);
     const fs = fmtsOf(items[id]); fmtSel = fs.find(f => stock(id, f, "S", locSel) + stock(id, f, "N", locSel) > 0) || fs[0]; }
   $("#sheet").classList.toggle("wide", kind === "event");
   if (kind === "event") evDraft = id === "__new" ? null : structuredClone(events[id]);
   renderSheet(); $("#ov").classList.add("open"); $("#sheet").scrollTop = 0; }
-function closeSheet() { flushEventSave(); $("#ov").classList.remove("open"); sheetKind = currentId = null; editing = false; evDraft = null; }
+function closeSheet() { if (sheetKind === "cage" && session?.openingId) toast("Cage still open — tap “Cage open” at the top to finish");
+  flushEventSave(); $("#ov").classList.remove("open"); sheetKind = currentId = null; editing = false; evDraft = null; }
 function refreshSheet() {
   if (!sheetKind || editing) return;
   if (sheetKind === "event") {
-    if ($("#sheet").contains(document.activeElement) && document.activeElement.tagName === "INPUT") return; // don't disturb typing
+    if ($("#sheet").contains(document.activeElement) && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return; // don't disturb typing
     if (events[currentId] && !saveTimer) evDraft = structuredClone(events[currentId]);
   }
   renderSheet();
 }
-function renderSheet() { sheetKind === "event" ? renderEventSheet() : renderItemSheet(); }
+function renderSheet() { sheetKind === "event" ? renderEventSheet() : sheetKind === "login" ? renderLogin() : sheetKind === "cage" ? renderCage() : renderItemSheet(); addSliders(); }
+/* A slider above wide tables (iPad hides scrollbars) */
+function addSliders() {
+  requestAnimationFrame(() => document.querySelectorAll("#sheet .tablewrap").forEach(w => {
+    if (w.previousElementSibling?.classList.contains("hslide")) w.previousElementSibling.remove();
+    const max = w.scrollWidth - w.clientWidth; if (max < 8) return;
+    const s = document.createElement("label"); s.className = "hslide";
+    s.innerHTML = `<span>⟷ Scroll</span><input type="range" min="0" max="${max}" value="${w.scrollLeft}">`;
+    const r = s.querySelector("input"); r.oninput = () => { w.scrollLeft = +r.value; };
+    w.addEventListener("scroll", () => { r.value = w.scrollLeft; });
+    w.before(s);
+  }));
+}
+addEventListener("resize", () => sheetKind && addSliders());
 const eventNames = () => [...new Set([...Object.values(events).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(e => e.name),
   ...moves.filter(m => m.event).sort((a, b) => b.ts - a.ts).map(m => m.event)])];
 
@@ -788,9 +888,10 @@ function renderItemSheet() {
         <div class="qty"><button data-a="minus">−</button><input id="fQty" type="number" inputmode="decimal" step="any" min="0" value="${mode === "count" ? fmt(cur) : 1}"><button data-a="plus">+</button></div></div>
       <div class="field"><label>Event</label><input id="fEvent" list="evList" placeholder="e.g. BGO – Nov 18" value="${esc(pref.get("event"))}">
         <datalist id="evList">${eventNames().map(e => `<option value="${esc(e)}">`).join("")}</datalist></div>
-      <div class="field"><label>By</label>
-        <select id="fBy">${names.map(n => `<option ${n === lastBy ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other" ${isOther ? "selected" : ""}>Other…</option></select>
-        <input id="fByOther" placeholder="Type a name" value="${isOther ? esc(lastBy) : ""}" style="display:${isOther ? "block" : "none"};margin-top:6px"></div>
+      <div class="field"><label>By</label>${session ? `<select id="fBy" disabled><option value="${esc(session.display)}">${esc(session.display)}</option></select><input id="fByOther" type="hidden" value="">` :
+        `<button class="btn ghost" data-a="login" style="width:100%">🔒 Sign in to save</button><select id="fBy" style="display:none"><option></option></select><input id="fByOther" type="hidden">`}
+        <span style="display:none"><select>${names.map(n => `<option ${n === lastBy ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other" ${isOther ? "selected" : ""}>Other…</option></select>
+        </span></div>
       <div class="field"><label>Note (optional)</label><input id="fNote" placeholder="e.g. 1 bottle opened"></div>
     </div>
     <div class="stamp">Date & time recorded automatically: ${dt(Date.now())}</div>
@@ -824,11 +925,11 @@ async function saveMovement() {
   const it = items[currentId]; if (!it) return;
   const qty = num($("#fQty").value);
   if (qty < 0 || (mode !== "count" && qty === 0)) return toast("Enter a valid quantity");
-  const by = $("#fBy").value === "__other" ? $("#fByOther").value.trim() : $("#fBy").value;
-  if (!by) return toast("Who is doing this? (By)");
+  if (!session) { openLogin(); return toast("Sign in first"); }
+  const by = session.display;
   const event = $("#fEvent").value.trim(), note = $("#fNote").value.trim();
-  pref.set("by", by); pref.set("event", event);
-  try { await store.batch([moveOp(it.id, mode, qty, { event, by, note, stamp: stampSel, format: fmtSel, location: locSel })]);
+  pref.set("event", event);
+  try { await store.batch([moveOp(it.id, mode, qty, { event, by, note, stamp: stampSel, format: fmtSel, location: locSel, ...(session.openingId ? { openingId: session.openingId } : {}) })]);
     const lbl = fmtSel + " " + STAMP[stampSel].toLowerCase() + " · " + locSel;
     toast(mode === "add" ? `+${fmt(qty)} ${lbl} added` : mode === "remove" ? `−${fmt(qty)} ${lbl} removed` : `Count saved: ${fmt(qty)} ${lbl}`);
   } catch (e) { toast("Error: " + e.message); }
@@ -1064,6 +1165,44 @@ function packListDoc(ev) {
     <div class="sign"><span>Packed by</span><span>Checked by</span><span>Date</span></div>
     </body></html>`;
 }
+function stockSheetDoc(ev) {
+  const style = (packListDoc(ev).match(/<style>[\s\S]*?<\/style>/) || [""])[0];
+  const logo = document.getElementById("logoImg")?.src || "";
+  const nm = l => esc(items[l.itemId]?.name || l.name), B = '<td class="w"></td>';
+  const rows = [];
+  for (const l of ev.lines || []) {
+    for (const [key, v] of Object.entries(picksOf(l))) { const n = num(v); if (n > 0) { const [L, kk] = key.split("|"); rows.push({ l, kk, n, src: L }); } }
+    for (const kk of ["S", "N"]) { const n = num(l["buy" + kk]); if (n > 0) rows.push({ l, kk, n, src: "SAQ (to buy)" }); }
+  }
+  const short = { "Alcohol Fridge": "Fridge", "Office Shelf": "Shelf", "SAQ (to buy)": "SAQ" }, g = {};
+  for (const r of rows) { const key = `${r.l.itemId}|${r.l.format}|${r.kk}`; (g[key] ??= { l: r.l, kk: r.kk, n: 0, src: [] }); g[key].n += r.n; g[key].src.push(`${short[r.src] || r.src} ${fmt(r.n)}`); }
+  rows.length = 0; rows.push(...Object.values(g).map(x => ({ ...x, src: x.src.join(" · ") })));
+  const catOf = r => items[r.l.itemId]?.cat || "Other", ci = r => { const i = CATEGORIES.indexOf(catOf(r)); return i < 0 ? 99 : i; };
+  rows.sort((a, b) => ci(a) - ci(b) || (items[a.l.itemId]?.name || a.l.name || "").localeCompare(items[b.l.itemId]?.name || b.l.name || "") || a.l.format.localeCompare(b.l.format));
+  const tot = rows.reduce((a, r) => a + r.n, 0);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stock sheet — ${esc(ev.name)}</title>${style}<style>
+    td.w{border:1px solid #cbbcae;background:#fff;width:64px;height:20px}td{white-space:nowrap}th.c{text-align:center}td.c{text-align:center}
+    .help{font-size:10.5px;color:#5a4a3f;margin:2px 0 8px}.tot td{font-weight:bold;border-top:2px solid #2E231C}
+    .sign{display:flex;gap:24px;margin-top:22px}.sign span{flex:1;border-top:1px solid #2E231C;padding-top:4px;font-size:10px;color:#8a7b70}
+    tr.cat td{background:#f3ebe3;color:#966A4D;font-weight:bold;text-transform:uppercase;letter-spacing:.1em;font-size:9.5px;padding:4px 6px}tr.hand td{height:24px;border-bottom:1px solid #cbbcae}.notes{border:1px solid #cbbcae;height:60px;margin-top:12px;padding:5px;font-size:10px;color:#8a7b70}</style></head><body>
+    <header><img src="${logo}"><div><h1>EVENT STOCK SHEET</h1><div class="meta">${esc(ev.name)} · ${dOnly(ev.date)}${num(ev.guests) ? ` · ${fmt(ev.guests)} guests` : ""}</div></div></header>
+    <div class="help"><b>Out</b> = bottles sent to the event (validated). At the end of the event, write what comes back: <b>Full</b> = unopened bottles, <b>Opened</b> = level of open bottles (e.g. 0.5, 0.25). Return this sheet to the office.</div>
+    <table><thead><tr><th>Item</th><th>Format</th><th>Stamp</th><th>From</th><th class="r">Out</th><th class="c">Back — Full</th><th class="c">Back — Opened</th><th class="c">Used</th></tr></thead><tbody>
+    ${rows.map((r, i) => `${i === 0 || catOf(rows[i - 1]) !== catOf(r) ? `<tr class="cat"><td colspan="8">${esc(catOf(r))}</td></tr>` : ""}<tr><td><b>${nm(r.l)}</b></td><td>${esc(r.l.format)}</td><td>${r.kk === "S" ? "Stamped" : "Not stamped"}</td><td>${esc(r.src)}</td><td class="r"><b>${fmt(r.n)}</b></td>${B}${B}${B}</tr>`).join("")}
+    <tr class="tot"><td colspan="4">Total bottles out</td><td class="r">${fmt(tot)}</td><td></td><td></td><td></td></tr></tbody></table>
+    <h2>Extra bottles brought during the event <small>write them by hand</small></h2>
+    <table><thead><tr><th>Item</th><th>Format</th><th>Stamp</th><th>From / who brought it</th><th class="c">Qty</th><th class="c">Back — Full</th><th class="c">Back — Opened</th><th class="c">Used</th></tr></thead><tbody>
+    ${Array.from({ length: 8 }, () => `<tr class="hand"><td></td><td></td><td></td><td></td>${B}${B}${B}${B}</tr>`).join("")}</tbody></table>
+    <div class="notes">Notes (broken, missing…)</div>
+    <div class="sign"><span>Event manager (name)</span><span>Signature</span><span>Date / time back</span></div>
+    </body></html>`;
+}
+function openStockSheet() {
+  flushEventSave();
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups to open the stock sheet"); return; }
+  w.document.open(); w.document.write(stockSheetDoc(evDraft)); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 600);
+}
 function openPackList() {
   flushEventSave();
   const html = packListDoc(evDraft), w = window.open("", "_blank");
@@ -1088,7 +1227,7 @@ function renderEvents() {
 }
 
 const inp = (f, v, cls = "") => `<input class="${cls}" data-f="${f}" inputmode="decimal" value="${esc(v ?? "")}">`;
-const sn = (s, n) => `Stamped ${fmt(s)} · Not stamped ${fmt(n)}`;
+const sn = (s, n) => `<div class="av">Stamped <b>${fmt(s)}</b><br>Not stamped <b>${fmt(n)}</b></div>`;
 
 function renderEventSheet() {
   if (editing) return renderEventEdit();
@@ -1099,8 +1238,8 @@ function renderEventSheet() {
   let body = "";
 
   if (st === "planning") {
-    const head = `<th>Item</th><th class="num">Available</th><th class="num">Required</th><th class="num">From stock (where · stamp)</th>${mix
-      ? `<th class="num">Buy stamped</th><th class="num">Buy not st.</th>` : `<th class="num">To buy ${stTag(k)}</th>`}<th class="num">SAQ $ (tax incl.)</th><th class="num">Buy $ (tax incl.)</th><th></th>`;
+    const head = `<th>Item</th><th class="num">Available</th><th class="num">Required</th><th class="num">From stock</th>${mix
+      ? `<th class="num">Buy st.</th><th class="num">Buy not st.</th>` : `<th class="num">To buy ${stTag(k)}</th>`}<th class="num">SAQ $<br><small>tax incl.</small></th><th class="num">Buy $<br><small>tax incl.</small></th><th></th>`;
     const ncol = mix ? 9 : 8;
     const rows = (ev.lines || []).map((l, i) => { const it = items[l.itemId], c = lineCalc(l);
       const aS = stock(l.itemId, l.format, "S"), aN = stock(l.itemId, l.format, "N");
@@ -1129,8 +1268,9 @@ function renderEventSheet() {
       <tfoot><tr>${foot}</tr></tfoot></table></div>
     <div class="addline"><input id="addItem" list="itemNames" placeholder="Add an item (type to search)…" autocomplete="off"><select id="addFmt"><option value="">Format</option></select><input id="addQty" inputmode="decimal" placeholder="Qty"><button class="btn" data-a="addLine">Add</button></div>
     <div class="actions">
+      <button class="btn ghost" data-a="scaleQty" ${(ev.lines || []).length ? "" : "disabled"}>× Multiply quantities</button>
       <button class="btn ghost" data-a="copyShop" ${t.buy ? "" : "disabled"}>Copy shopping list</button>
-      <button class="btn dark" data-a="pull" ${(ev.lines || []).length ? "" : "disabled"}>Take from stock →</button>
+      <button class="btn dark" data-a="reviewPull" ${(ev.lines || []).length ? "" : "disabled"}>Take from stock →</button>
     </div></div>
     ${cocktailsHTML(ev)}`;
   }
@@ -1179,11 +1319,12 @@ function renderEventSheet() {
   $("#sheet").innerHTML = `
     <div class="sheet-top">
       <div><div class="sub">${dOnly(ev.date)}${ev.client ? " · " + esc(ev.client) : ""}${num(ev.guests) ? ` · ${fmt(ev.guests)} guests` : ""} · <span class="badge ${st}">${STATUS[st]}</span></div><h2>${esc(ev.name)}</h2>${ev.notes ? `<div class="note">${esc(ev.notes)}</div>` : ""}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-a="packPdf">Pack list (PDF)</button><button class="btn ghost sm" data-a="editEvent">Edit</button><button class="close" data-a="close">×</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-a="aiToggle">✨ AI</button><button class="btn sm" data-a="packPdf">Pack list (PDF)</button><button class="btn sm dark" data-a="stockPdf">Stock sheet (print)</button><button class="btn ghost sm" data-a="editEvent">Edit</button><button class="close" data-a="close">×</button></div>
     </div>
     <div class="subtabs">${[["alcohol", "Alcohol"], ["mixers", `Mixers${(ev.mixers || []).some(m => num(m.qty)) ? " · " + (ev.mixers || []).filter(m => num(m.qty)).length : ""}`], ["pack", "Bar pack list"]]
       .map(([k2, l2]) => `<button class="${evTab === k2 ? "active" : ""}" data-evtab="${k2}">${l2}</button>`).join("")}</div>
-    ${evTab === "alcohol" ? `<div class="steps">${steps.map(([a, b], i) => `<div class="step ${i === cur ? "cur" : i < cur || st === "closed" ? "done" : ""}"><b>${a}</b>${b}</div>`).join("")}</div>${body}`
+    ${ai.open ? aiHTML(ev) : ""}
+    ${evTab === "alcohol" && reviewPull && st === "planning" ? reviewHTML(ev) : evTab === "alcohol" ? `<div class="steps">${steps.map(([a, b], i) => `<div class="step ${i === cur ? "cur" : i < cur || st === "closed" ? "done" : ""}"><b>${a}</b>${b}</div>`).join("")}</div>${body}`
       : evTab === "mixers" ? mixersHTML(ev) : packHTML(ev)}`;
 }
 
@@ -1248,11 +1389,195 @@ function addLine() {
   autoSplit(l, evDraft); evDraft.lines.push(l);
   saveEventNow(); renderSheet(); setTimeout(() => $("#addItem")?.focus(), 30);
 }
+/* ---------- Sign-in ---------- */
+function renderUser() {
+  const b = document.getElementById("userBox"); if (!b) return;
+  if (!session) { b.innerHTML = `<button class="btn sm" data-a="login">🔒 Sign in</button>`; return; }
+  const open = session.openingId ? openings.find(o => o.id === session.openingId) : null;
+  b.innerHTML = `<span class="userchip">👤 ${esc(session.display)}</span>
+    ${open ? `<button class="btn sm dark" data-a="cage">🔓 Cage open — finish</button>` : `<button class="btn sm" data-a="openCage">🔓 Open cage</button>`}
+    <button class="btn ghost sm" data-a="logout">Sign out</button>`;
+}
+function openLogin() { loginSel = null; sheetKind = "login"; $("#sheet").classList.remove("wide"); renderSheet(); $("#ov").classList.add("open"); }
+function renderLogin() {
+  const p = loginSel ? staff.find(x => x.name === loginSel) : null;
+  const firstAdmin = p && p.admin && !p.pinHash;
+  $("#sheet").innerHTML = `<div class="sheet-top"><h2>Sign in</h2><button class="close" data-a="close">×</button></div>
+    <div class="tiles">${staff.map(x => `<button class="tile ${loginSel === x.name ? "on" : ""}" data-login="${esc(x.name)}">${esc(x.name)}${x.team ? "<small>shared code</small>" : ""}</button>`).join("")}</div>
+    ${p ? (!p.pinHash && !firstAdmin ? `<div class="banner" style="display:block">No code set for ${esc(p.name)} yet — ask an admin to set it in Settings.</div>` : `
+      ${firstAdmin ? `<div class="help">First time: create your 4-digit admin code.</div>` : ""}
+      <div class="grid2"><div class="field"><label>${firstAdmin ? "New code" : "Code"} for ${esc(p.name)}</label><input id="pinIn" class="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+      ${p.team ? `<div class="field"><label>Who is taking? (your name)</label><input id="whoIn" placeholder="e.g. Marc" autocomplete="off"></div>` : ""}</div>
+      <button class="btn save" data-a="doLogin">Sign in</button>`) : `<div class="sub">Choose your name.</div>`}`;
+  setTimeout(() => document.getElementById("pinIn")?.focus(), 50);
+}
+async function doLogin() {
+  const p = staff.find(x => x.name === loginSel); if (!p) return;
+  const pin = ($("#pinIn")?.value || "").trim(); if (!/^\d{4,8}$/.test(pin)) return toast("Enter the code (4 digits)");
+  const who = p.team ? ($("#whoIn")?.value || "").trim() : ""; if (p.team && !who) return toast("Type the name of the person taking");
+  const h = await pinHash(p.name, pin);
+  if (p.admin && !p.pinHash) { staff = staff.map(x => x.name === p.name ? { ...x, pinHash: h } : x); await put(C.meta, "settings", { staff }, true); }
+  else if (h !== p.pinHash) return toast("Wrong code");
+  setSession({ account: p.name, person: who || p.name, display: p.team ? `${p.name} — ${who}` : p.name });
+  closeSheet(); toast(`Welcome ${session.person}`); refreshAll();
+}
+function refreshAll() { renderAll(); renderOpenings(); }
+async function logout() {
+  if (session?.openingId) { const o = openings.find(x => x.id === session.openingId);
+    if (o && o.status === "open" && !confirm("The cage is still open and nothing is closed. Sign out anyway? It will show ⚠ in Openings.")) return; }
+  setSession(null); closeSheet(); refreshAll();
+}
+/* ---------- Cage opening ---------- */
+async function openCage() {
+  if (!session) return openLogin();
+  let cage = cages[0]?.name || "Cage";
+  if (cages.length > 1) { const pick = prompt("Which cage?\n" + cages.map((c, i) => `${i + 1}. ${c.name}`).join("\n"), "1"); const c = cages[num(pick) - 1]; if (!c) return; cage = c.name; }
+  const id = store.newId();
+  await put(C.openings, id, { cage, account: session.account, person: session.person, by: session.display, ts: Date.now(), status: "open" });
+  session.openingId = id; touchSession(); renderUser();
+  opDraft = { item: "", format: "", stamp: stampSel || "N", qty: "1" };
+  sheetKind = "cage"; $("#sheet").classList.remove("wide"); renderSheet(); $("#ov").classList.add("open");
+}
+const cageOf = name => cages.find(c => c.name === name) || cages[0] || { location: "Alcohol Fridge" };
+const opMoves = id => moves.filter(m => m.openingId === id).sort((a, b) => a.ts - b.ts);
+function renderCage() {
+  const o = openings.find(x => x.id === session?.openingId);
+  if (!o) { $("#sheet").innerHTML = `<div class="sheet-top"><h2>Cage</h2><button class="close" data-a="close">×</button></div><div class="empty">No cage open.</div>`; return; }
+  const loc = cageOf(o.cage).location, taken = opMoves(o.id), it = findItem(opDraft?.item || "");
+  $("#sheet").innerHTML = `<div class="sheet-top"><h2>🔓 ${esc(o.cage)}</h2><button class="close" data-a="close">×</button></div>
+    <div class="cagebar"><div><b>${esc(o.by)}</b><div style="opacity:.8;font-size:13px">Opened ${dt(o.ts)} · stock: ${esc(loc)}</div></div><span>Write everything you take</span></div>
+    <div class="grid2">
+      <div class="field"><label>Item</label><input id="cgItem" list="itemNames" placeholder="Type to search…" value="${esc(opDraft.item)}" autocomplete="off"></div>
+      <div class="field"><label>Format</label><select id="cgFmt">${it ? fmtsOf(it).map(f => `<option ${f === opDraft.format ? "selected" : ""}>${esc(f)}</option>`).join("") : `<option value="">—</option>`}</select></div>
+    </div>
+    <div class="stamps" style="margin-top:0">${["S", "N"].map(k => `<button class="stampbtn ${opDraft.stamp === k ? "active" : ""}" data-cgstamp="${k}">${STAMP[k]}${it ? `<small>${fmt(stock(it.id, $("#cgFmt")?.value || opDraft.format || fmtsOf(it)[0], k, loc))} in ${esc(loc)}</small>` : ""}</button>`).join("")}</div>
+    <div class="grid2" style="margin-top:12px"><div class="field"><label>Quantity taken</label><input id="cgQty" inputmode="decimal" value="${esc(opDraft.qty)}"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn" data-a="cgAdd">+ Add to what I took</button></div></div>
+    <div class="sec"><h3>Taken this time</h3>
+      ${taken.length ? `<div class="tablewrap"><table><tbody>${taken.map(m => `<tr><td><b>${esc(items[m.itemId]?.name || m.itemName)}</b> <span class="split">${esc(m.format)}</span> ${stTag(m.stamp === "S" ? "S" : "N")}</td><td class="num"><b>−${fmt(m.qty)}</b></td><td><button class="del" data-undomove="${esc(m.id)}">Undo</button></td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty" style="padding:12px">Nothing yet.</div>`}</div>
+    <label class="chip" style="display:inline-flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="cgNothing" ${o.nothing ? "checked" : ""}> I took nothing (just checked / put back)</label>
+    <button class="btn save dark" style="margin-top:12px" data-a="cgDone">Done — cage closed</button>`;
+}
+async function cageAdd() {
+  const o = openings.find(x => x.id === session?.openingId); if (!o) return;
+  const it = findItem($("#cgItem").value); if (!it) return toast("Item not found");
+  const format = $("#cgFmt").value || fmtsOf(it)[0], qty = num($("#cgQty").value); if (qty <= 0) return toast("Enter a quantity");
+  const loc = cageOf(o.cage).location, have = stock(it.id, format, opDraft.stamp, loc);
+  if (qty > have + 1e-9 && !confirm(`Only ${fmt(have)} ${STAMP[opDraft.stamp].toLowerCase()} ${format} in ${loc}. Record anyway?`)) return;
+  await store.batch([moveOp(it.id, "remove", qty, { stamp: opDraft.stamp, format, location: loc, by: session.display, note: "Taken from " + o.cage, openingId: o.id })]);
+  opDraft = { item: "", format: "", stamp: opDraft.stamp, qty: "1" }; renderSheet(); toast(`−${fmt(qty)} ${it.name}`);
+}
+async function cageDone() {
+  const o = openings.find(x => x.id === session?.openingId); if (!o) return;
+  const n = opMoves(o.id).length, nothing = $("#cgNothing").checked;
+  if (!n && !nothing) return toast("Add what you took, or tick “I took nothing”");
+  await put(C.openings, o.id, { status: "closed", closedAt: Date.now(), nothing: !n && nothing, count: n }, true);
+  delete session.openingId; touchSession(); closeSheet(); renderUser(); toast("Thanks — cage closed");
+}
+function renderOpenings() {
+  const sel = $("#opWho"), cur = sel.value, csel = $("#opCage"), ccur = csel.value;
+  sel.innerHTML = `<option value="">Everyone</option>` + [...new Set(openings.map(o => o.by))].sort().map(x => `<option ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("");
+  csel.innerHTML = `<option value="">All cages</option>` + cages.map(c => `<option ${c.name === ccur ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const flag = $("#opFlag").checked;
+  const list = openings.map(o => ({ o, mv: opMoves(o.id) })).map(x => ({ ...x, bad: !x.mv.length && !x.o.nothing }))
+    .filter(x => (!sel.value || x.o.by === sel.value) && (!csel.value || x.o.cage === csel.value) && (!flag || x.bad)).sort((a, b) => b.o.ts - a.o.ts);
+  $("#opList").innerHTML = list.length ? `<div class="tablewrap"><table><thead><tr><th>Opened</th><th>Who</th><th>Cage</th><th>Taken</th><th>Status</th></tr></thead><tbody>
+    ${list.map(({ o, mv, bad }) => `<tr><td>${dt(o.ts)}</td><td><b>${esc(o.by)}</b></td><td>${esc(o.cage)}</td>
+      <td>${mv.length ? mv.map(m => `${fmt(m.qty)} × ${esc(items[m.itemId]?.name || m.itemName)} <span class="split">${esc(m.format)} · ${m.stamp === "S" ? "stamped" : "not stamped"}</span>`).join("<br>") : o.nothing ? `<span class="note">Nothing taken (declared)</span>` : "—"}</td>
+      <td class="opstat ${bad ? (o.status === "open" ? "bad" : "bad") : "ok"}">${bad ? (o.status === "open" ? "⚠ Still open / nothing noted" : "⚠ Nothing noted") : "✓ Noted"}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="empty">No cage opening yet. Sign in, then tap “🔓 Open cage”.</div>`;
+}
+/* ---------- Quick scale (no AI) ---------- */
+function scaleQuantities(f, roundUp = true) {
+  for (const l of evDraft.lines) { const v = num(l.required) * f; l.required = fmt(roundUp ? Math.ceil(v - 1e-9) : v); autoSplit(l, evDraft); }
+  saveEventNow(); renderSheet();
+}
+/* ---------- AI assistant (Claude API, key kept on this device only) ---------- */
+const aiKey = () => pref.get("aiKey"), aiModel = () => pref.get("aiModel") || "claude-sonnet-5-5";
+function aiHTML(ev) {
+  if (!aiKey()) return `<div class="aibox"><b>✨ AI assistant</b><div class="note" style="margin:6px 0">Add your Anthropic API key in <b>Settings → AI assistant</b> to use it (kept on this device only).</div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn ghost sm" data-a="aiToggle">Close</button></div></div>`;
+  const r = ai.result;
+  return `<div class="aibox"><b>✨ AI assistant</b> <span class="note">— e.g. “multiply all quantities by 1.5”, “add 2 bottles of Moët”, “remove the beers”, “set 120 guests at $65”</span>
+    <textarea id="aiPrompt" placeholder="What should I change in this event?">${esc(ai.prompt)}</textarea>
+    <div class="actions" style="margin-top:6px"><button class="btn ghost sm" data-a="aiToggle">Close</button><button class="btn sm" data-a="aiSend" ${ai.loading ? "disabled" : ""}>${ai.loading ? "Thinking…" : "Ask"}</button></div>
+    ${ai.error ? `<div class="warn" style="margin-top:6px">${esc(ai.error)}</div>` : ""}
+    ${r ? `<div style="margin-top:8px"><b>${esc(r.summary || "")}</b>${(r.changes || []).length ? `<ul class="aichg">${r.changes.map(c => `<li>${esc(aiDescribe(c))}</li>`).join("")}</ul>
+      <div class="actions" style="justify-content:flex-start"><button class="btn sm" data-a="aiApply">Apply ${r.changes.length} change(s)</button><button class="btn ghost sm" data-a="aiDiscard">Discard</button></div>` : ""}</div>` : ""}</div>`;
+}
+const aiDescribe = c => c.op === "set_required" ? `${c.item} ${c.format || ""}: required → ${c.value}`
+  : c.op === "add_line" ? `Add ${c.value} × ${c.item} ${c.format || ""}` : c.op === "remove_line" ? `Remove ${c.item} ${c.format || ""}`
+  : c.op === "set_price" ? `${c.item} ${c.format || ""}: SAQ price → $${c.value}` : c.op === "set_guests" ? `Guests → ${c.value}`
+  : c.op === "set_price_per_guest" ? `Price per guest → $${c.value}` : JSON.stringify(c);
+async function aiSend() {
+  const prompt = ($("#aiPrompt")?.value || "").trim(); if (!prompt) return;
+  const ev = evDraft; ai = { ...ai, prompt, loading: true, error: "", result: null }; renderSheet();
+  const event = { name: ev.name, date: ev.date, status: ev.status, stamp: STAMP[evStamp(ev)], guests: ev.guests, pricePerGuest: ev.pricePP,
+    lines: ev.lines.map(l => ({ item: items[l.itemId]?.name || l.name, format: l.format, required: num(l.required), fromStock: num(l.fromS) + num(l.fromN), toBuy: num(l.buyS) + num(l.buyN), saqPrice: num(l.price) || null })) };
+  const catalog = Object.values(items).map(it => `${it.name} [${it.category}] formats: ${fmtsOf(it).map(f => `${f} (stock ${fmt(stock(it.id, f, "S") + stock(it.id, f, "N"))})`).join(", ")}`).join("\n");
+  const tool = { name: "propose_changes", description: "Propose changes to the event's alcohol list and info. They are shown to the user before being applied.",
+    input_schema: { type: "object", properties: { summary: { type: "string", description: "One short sentence for the user, in the user's language." },
+      changes: { type: "array", items: { type: "object", properties: {
+        op: { type: "string", enum: ["set_required", "add_line", "remove_line", "set_price", "set_guests", "set_price_per_guest"] },
+        item: { type: "string", description: "Exact item name from the catalog / event lines" }, format: { type: "string", description: "Exact format, e.g. 750ml, 1.14L, Bottle 355ml" },
+        value: { type: "number" } }, required: ["op"] } } }, required: ["summary", "changes"] } };
+  const system = `You help manage the bar inventory of Traiteur Beatrice (Montreal caterer). You edit ONE event's alcohol list.
+Rules: use exact item names and formats from the catalog. When multiplying or computing quantities, round UP to whole units unless the user asks otherwise.
+Required = total units needed for the event (bottles / cans). Only use the propose_changes tool. If the request is a question, answer in summary with no changes.
+Current event (JSON): ${JSON.stringify(event)}
+Catalog:\n${catalog}`;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": aiKey(), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: aiModel(), max_tokens: 4000, system, tools: [tool], tool_choice: { type: "tool", name: "propose_changes" }, messages: [{ role: "user", content: prompt }] }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || res.status);
+    const use = (data.content || []).find(c => c.type === "tool_use");
+    ai = { ...ai, loading: false, result: use?.input || { summary: "No answer.", changes: [] } };
+  } catch (e) { ai = { ...ai, loading: false, error: "AI error: " + e.message }; }
+  renderSheet();
+}
+function aiApply() {
+  const ev = evDraft; if (ev.status !== "planning") { toast("Changes to the list are only possible before taking from stock"); return; }
+  let n = 0; const miss = [];
+  for (const c of ai.result?.changes || []) {
+    if (c.op === "set_guests") { ev.guests = String(c.value); n++; continue; }
+    if (c.op === "set_price_per_guest") { ev.pricePP = String(c.value); n++; continue; }
+    const it = findItem(c.item || ""); if (!it) { miss.push(c.item); continue; }
+    const format = c.format && fmtsOf(it).includes(c.format) ? c.format : fmtsOf(it)[0];
+    let l = ev.lines.find(x => x.itemId === it.id && x.format === format) || (!c.format && ev.lines.find(x => x.itemId === it.id));
+    if (c.op === "remove_line") { if (l) { ev.lines.splice(ev.lines.indexOf(l), 1); n++; } continue; }
+    if (!l) { l = { itemId: it.id, name: it.name, format, required: "0", price: priceOf(it, format) ?? "", endS: "", endN: "", saq: "" }; ev.lines.push(l); }
+    if (c.op === "set_price") l.price = String(c.value); else { l.required = fmt(c.value); autoSplit(l, ev); }
+    n++;
+  }
+  ai = { ...ai, result: null, prompt: "" }; saveEventNow(); renderSheet();
+  toast(`${n} change(s) applied` + (miss.length ? ` · not found: ${miss.join(", ")}` : ""));
+}
+function reviewHTML(ev) {
+  ev.lines.forEach(syncFrom);
+  const t = eventTotals(ev), over = ev.lines.filter(pickOver), groups = {}, buys = [];
+  for (const l of ev.lines) {
+    for (const [key, v] of Object.entries(picksOf(l))) if (num(v) > 0) (groups[key.split("|")[0]] ??= []).push({ l, k: key.split("|")[1], n: num(v), over: num(v) > availKey(l, key) + 1e-9, avail: availKey(l, key) });
+    for (const kk of ["S", "N"]) if (num(l["buy" + kk]) > 0) buys.push({ l, k: kk, n: num(l["buy" + kk]) });
+  }
+  const order = ["Estelle", "Office Shelf", "Alcohol Fridge"];
+  const tbl = (rows, buy) => `<div class="tablewrap"><table><thead><tr><th>Item</th><th>Format</th><th>Stamp</th><th class="num">Qty</th>${buy ? `<th class="num">Est. $ (tax incl.)</th>` : `<th class="num">Available</th>`}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${esc(items[r.l.itemId]?.name || r.l.name)}</b></td><td>${esc(r.l.format)}</td><td>${stTag(r.k)}</td><td class="num"><b class="${r.over ? "warn" : ""}">${fmt(r.n)}</b></td>
+      ${buy ? `<td class="num">${num(r.l.price) ? money(r.n * num(r.l.price)) : "—"}</td>` : `<td class="num ${r.over ? "warn" : ""}">${fmt(r.avail)}</td>`}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="sec review"><h3>Review before taking from stock</h3>
+    <div class="cards"><div class="card hl"><div class="k">From stock</div><div class="v">${fmt(t.fromStock)}</div><div class="sub" style="color:#f1e3d8">${sn(t.fromS, t.fromN)}</div></div>
+      <div class="card"><div class="k">To buy</div><div class="v">${fmt(t.buy)}</div></div><div class="card"><div class="k">Est. purchase · tax incl.</div><div class="v">${money(t.buyCost)}</div></div></div>
+    ${over.length ? `<div class="banner" style="display:block">⚠ More than available in stock: ${over.map(l => esc(lineName(l))).join(", ")}. Go back to fix, or confirm anyway.</div>` : ""}
+    ${Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(L => `<h2>${L === "Estelle" ? "Pick up at Estelle" : "Take from " + esc(L)} · ${fmt(groups[L].reduce((a, r) => a + r.n, 0))}</h2>${tbl(groups[L])}`).join("") || `<div class="empty">Nothing taken from stock.</div>`}
+    ${buys.length ? `<h2>To buy at the SAQ · ${fmt(t.buy)}</h2>${tbl(buys, true)}` : ""}
+    <div class="actions"><button class="btn ghost" data-a="cancelPull">← Back to the list</button><button class="btn dark" data-a="pull">Confirm — take from stock</button></div></div>`;
+}
 async function pullFromStock() {
+  if (!session) { openLogin(); return toast("Sign in first"); }
   const ev = evDraft, t = eventTotals(ev);
-  ev.lines.forEach(syncFrom); const over = ev.lines.filter(pickOver).map(lineName);
-  if (!confirm(`Take ${fmt(t.fromStock)} units out of stock for "${ev.name}"?` + (evStamp(ev) === "mix" ? `\n(stamped ${fmt(t.fromS)} · not stamped ${fmt(t.fromN)})` : "") +
-      (t.buy ? `\n${fmt(t.buy)} units to buy.` : "") + (over.length ? `\n\n⚠ More than in stock: ${over.join(", ")}` : ""))) return;
+  ev.lines.forEach(syncFrom); reviewPull = false;
   const ops = [];
   for (const l of ev.lines) for (const [key, v] of Object.entries(picksOf(l))) if (num(v) > 0)
     ops.push(moveOp(l.itemId, "remove", num(v), { stamp: key.split("|")[1], format: l.format, location: key.split("|")[0], event: ev.name, eventId: ev.id, phase: "pull", note: "Taken for event" }));
@@ -1270,6 +1595,7 @@ async function undoPhase(phase, newStatus, msg) {
   await store.batch(ops); toast("Done"); renderSheet();
 }
 async function closeEvent() {
+  if (!session) { openLogin(); return toast("Sign in first"); }
   const ev = evDraft, t = eventTotals(ev);
   if (t.missingEnd) return toast(`Enter the end count for all items (${t.missingEnd} missing)`);
   if (ev.lines.some(l => lineCalc(l).over)) return toast("End count is higher than what was brought");
@@ -1376,7 +1702,19 @@ function exportHistoryCSV() {
   download(`bar-history${ev ? "-" + slug(ev) : ""}.csv`, [["Date","Item","Format","Category","Location","Event","By","Type","Stamped","Qty","Total after","Note"].join(",")]
     .concat(rows.map(m => { const it = items[m.itemId] || {}; return [dt(m.ts), it.name || m.itemName, m.format || "", it.category, locOf(m), m.event, m.by, m.type, m.stamp === "S" ? "Stamped" : "Not stamped", m.qty, after[m.id], m.note].map(q).join(","); })).join("\n"));
 }
+function renderStaffSettings() {
+  const locked = !isAdmin() && !noAdminYet();
+  $("#setLock").style.display = locked ? "block" : "none";
+  $("#setLock").innerHTML = `🔒 Settings are for admins. <button class="btn sm" data-a="login">Sign in</button>`;
+  $("#setBody").style.display = locked ? "none" : "block";
+  $("#staffList").innerHTML = staff.map((p, i) => `<span class="namechip">${esc(p.name)}${p.team ? " <span class='split'>team</span>" : ""}${p.admin ? " <span class='split'>admin</span>" : ""}
+    <span class="split" style="color:${p.pinHash ? "var(--green)" : "var(--red)"}">${p.pinHash ? "code ✓" : "no code"}</span>
+    <button data-setpin="${i}" title="Set code" style="color:var(--brown)">#</button><button data-rmstaff="${i}">×</button></span>`).join("");
+  $("#cageList").innerHTML = cages.map((c, i) => `<span class="namechip">${esc(c.name)} <span class="split">${esc(c.location)}</span><button data-rmcage="${i}">×</button></span>`).join("");
+  $("#newCageLoc").innerHTML = LOCATIONS.map(l => `<option>${esc(l)}</option>`).join("");
+}
 function renderSettings() {
+  renderStaffSettings();
   $("#names").innerHTML = names.map((n, i) => `<span class="namechip">${esc(n)}<button data-rmname="${i}">×</button></span>`).join("") || `<span class="sub">No names yet.</span>`;
   $("#locList").textContent = LOCATIONS.join(" · ");
   $("#tplList").innerHTML = basicList().map((x, i) => `<span class="namechip">${esc(x.name)} <span class="split">${esc(x.format)}</span><button data-rmtpl="${i}">×</button></span>`).join("");
@@ -1399,6 +1737,8 @@ $("#hq").oninput = renderHistory; $("#hEvent").onchange = renderHistory; $("#csv
 $("#locChips").addEventListener("change", e => { if (e.target.id === "showEmpty") { showEmpty = e.target.checked; renderList(); } });
 $("#locChips").onclick = e => { const c = e.target.closest("[data-loc]"); if (c) { locFilter = c.dataset.loc; renderList(); } };
 $("#evChips").onclick = e => { const c = e.target.closest("[data-evf]"); if (c) { evFilter = c.dataset.evf; renderEvents(); } };
+$("#valueCards").onclick = e => { const c = e.target.closest("[data-type]"); if (!c) return; typeFilter = typeFilter === c.dataset.type ? null : c.dataset.type; renderList(); };
+$("#itemList").addEventListener("click", e => { const h = e.target.closest("h3[data-type]"); if (h) { typeFilter = typeFilter === h.dataset.type ? null : h.dataset.type; renderList(); scrollTo({ top: 0, behavior: "smooth" }); } });
 $("#itemList").onclick = e => { const r = e.target.closest("[data-id]"); if (r) openSheet("item", r.dataset.id); };
 $("#eventList").onclick = e => { const r = e.target.closest("[data-ev]"); if (r) openSheet("event", r.dataset.ev); };
 $("#newItemBtn").onclick = () => store && openSheet("item", "__new");
@@ -1416,13 +1756,36 @@ $("#tplAdd").onclick = () => { const it = findItem($("#tplItem").value); if (!it
 $("#tplList").onclick = e => { const b = e.target.closest("[data-rmtpl]"); if (b) saveTpl(basicList().filter((_, i) => i != b.dataset.rmtpl)); };
 $("#tplListsSave").onclick = () => { const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   put(C.meta, "settings", { templates: { ...(templates || {}), "Mixers": lines("#tplMix"), "Bar pack list": lines("#tplPack") } }, true).then(() => toast("Lists saved")); };
+const aiState = () => { $("#aiKeyState").textContent = aiKey() ? "✓ Key saved on this device (…" + aiKey().slice(-4) + ")" : "No key on this device."; $("#aiModelIn").value = aiModel(); };
+$("#aiKeySave").onclick = () => { const k = $("#aiKeyIn").value.trim(); if (k) pref.set("aiKey", k); pref.set("aiModel", $("#aiModelIn").value); $("#aiKeyIn").value = ""; aiState(); toast("AI settings saved"); };
+$("#aiKeyDel").onclick = () => { try { localStorage.removeItem("barinv_aiKey"); } catch {} aiState(); };
+aiState();
 $("#pSave").onclick = () => { const oz = num($("#pOz").value), mix = num($("#pMix").value); if (!oz) return toast("Enter oz per drink");
   put(C.meta, "settings", { params: { ozPerDrink: oz, mixerPerDrink: mix } }, true).then(() => toast("Parameters saved")); };
+const saveStaff = list => put(C.meta, "settings", { staff: list }, true);
+$("#staffList").onclick = async e => {
+  const a = e.target.closest("[data-setpin]"), r = e.target.closest("[data-rmstaff]");
+  if (a) { const p = staff[+a.dataset.setpin]; const pin = prompt(`New ${p.team ? "shared " : ""}code for ${p.name} (4 digits):`); if (pin == null) return;
+    if (!/^\d{4,8}$/.test(pin.trim())) return toast("4 to 8 digits");
+    const h = await pinHash(p.name, pin.trim()); await saveStaff(staff.map((x, i) => i == a.dataset.setpin ? { ...x, pinHash: h } : x)); toast(`Code saved for ${p.name}`); }
+  if (r) { const p = staff[+r.dataset.rmstaff]; if (p.admin && staff.filter(x => x.admin).length === 1) return toast("Keep at least one admin");
+    if (confirm(`Remove ${p.name}?`)) saveStaff(staff.filter((_, i) => i != r.dataset.rmstaff)); }
+};
+$("#addStaffBtn").onclick = () => { const n = $("#newStaff").value.trim(); if (!n || staff.some(x => x.name === n)) return;
+  saveStaff([...staff, { name: n, ...($("#newStaffTeam").checked ? { team: true } : {}) }]); $("#newStaff").value = ""; };
+$("#cageList").onclick = e => { const r = e.target.closest("[data-rmcage]"); if (r && cages.length > 1 && confirm("Remove this cage?")) put(C.meta, "settings", { cages: cages.filter((_, i) => i != r.dataset.rmcage) }, true); };
+$("#addCageBtn").onclick = () => { const n = $("#newCage").value.trim(); if (!n) return; put(C.meta, "settings", { cages: [...cages, { name: n, location: $("#newCageLoc").value }] }, true); $("#newCage").value = ""; };
+$("#opWho").onchange = $("#opCage").onchange = $("#opFlag").onchange = renderOpenings;
+document.addEventListener("click", e => { const b = e.target.closest("#userBox [data-a], #setLock [data-a]"); if (!b) return;
+  ({ login: openLogin, logout, openCage, cage: () => { sheetKind = "cage"; renderSheet(); $("#ov").classList.add("open"); } })[b.dataset.a]?.(); });
 $("#resetBtn").onclick = () => { if (confirm("Erase ALL test data on this device (items, history, events)?")) { store.reset(); location.reload(); } };
 $("#ov").onclick = e => { if (e.target.id === "ov") closeSheet(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 
 $("#sheet").addEventListener("input", e => {
+  if (e.target.id === "cgItem") { opDraft.item = e.target.value; const it = findItem(e.target.value); if (it) { opDraft.format = fmtsOf(it)[0]; opDraft.qty = $("#cgQty").value; renderSheet(); const i = $("#cgItem"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (e.target.id === "cgQty") { opDraft.qty = e.target.value; return; }
+  if (e.target.id === "aiPrompt") { ai.prompt = e.target.value; return; }
   if (e.target.dataset.pkey != null && evDraft) return onPickInput(e.target);
   if (e.target.dataset.mx != null && evDraft) { evDraft.mixers[+e.target.dataset.mx][e.target.dataset.mf] = e.target.value; scheduleEventSave();
     const tot = evDraft.mixers.reduce((a, m) => a + num(m.qty) * num(m.price), 0), el = document.getElementById("mxTotal"); if (el) el.textContent = tot ? "Mixer cost: " + money(tot) : ""; return; }
@@ -1431,10 +1794,11 @@ $("#sheet").addEventListener("input", e => {
     const sm = document.getElementById("evSummary"); if (sm) sm.innerHTML = summaryHTML(evDraft); return; }
   if (e.target.classList.contains("ci-item")) { const it = findItem(e.target.value), sel = e.target.parentElement.querySelector(".ci-fmt");
     sel.innerHTML = it ? fmtsOf(it).map(f => `<option>${esc(f)}</option>`).join("") : `<option value="">Format</option>`; return; } if (sheetKind === "event" && e.target.dataset.f) onEventInput(e.target); if (e.target.id === "addItem") fillAddFmt(); });
-$("#sheet").addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "addItem" || e.target.id === "addQty")) addLine(); });
+$("#sheet").addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "pinIn" || e.target.id === "whoIn")) doLogin(); if (e.key === "Enter" && (e.target.id === "addItem" || e.target.id === "addQty")) addLine(); });
 $("#sheet").addEventListener("focusout", () => { if (sheetKind === "event") flushEventSave(); });
 $("#sheet").addEventListener("change", e => { const s = e.target.closest("[data-locline]"); if (!s || !evDraft) return;
   const l = evDraft.lines[+s.dataset.locline]; l.location = s.value; autoSplit(l, evDraft); saveEventNow(); renderSheet(); });
+$("#sheet").addEventListener("change", e => { if (e.target.id === "cgFmt") { opDraft.format = e.target.value; opDraft.item = $("#cgItem").value; opDraft.qty = $("#cgQty").value; renderSheet(); } });
 $("#sheet").onchange = e => { if (e.target.id === "fBy") { const o = $("#fByOther"); o.style.display = e.target.value === "__other" ? "block" : "none"; if (e.target.value === "__other") o.focus(); } };
 $("#sheet").onclick = e => {
   const t = e.target.closest("button"); if (!t) return;
@@ -1469,6 +1833,9 @@ $("#sheet").onclick = e => {
     $("#fByOther").style.display = keep.by === "__other" ? "block" : "none"; return;
   }
   if (t.dataset.del) return deleteMovement(t.dataset.del);
+  if (t.dataset.login != null) { loginSel = t.dataset.login; return renderSheet(); }
+  if (t.dataset.cgstamp) { opDraft.stamp = t.dataset.cgstamp; opDraft.item = $("#cgItem").value; opDraft.format = $("#cgFmt").value; opDraft.qty = $("#cgQty").value; return renderSheet(); }
+  if (t.dataset.undomove) { if (confirm("Undo this line?")) del(C.moves, t.dataset.undomove); return; }
   if (t.dataset.pick != null) { flushEventSave(); openPick = openPick === +t.dataset.pick ? null : +t.dataset.pick; return renderSheet(); }
   if (t.dataset.autopick != null) { const l = evDraft.lines[+t.dataset.autopick]; autoSplit(l, evDraft); saveEventNow(); return renderSheet(); }
   if (t.dataset.evtab) { flushEventSave(); evTab = t.dataset.evtab; return renderSheet(); }
@@ -1488,7 +1855,13 @@ $("#sheet").onclick = e => {
     saveMove: saveMovement, editItem: () => { editing = true; renderSheet(); }, saveItem, delItem: deleteItem,
     cancelEdit: () => { if (currentId === "__new") return closeSheet(); editing = false; renderSheet(); },
     editEvent: () => { flushEventSave(); editing = true; renderSheet(); }, saveEvent: saveEventInfo, delEvent: deleteEvent,
-    addLine, pull: pullFromStock, addCocktail, packPdf: openPackList,
+    addLine, pull: pullFromStock, addCocktail, packPdf: openPackList, stockPdf: openStockSheet,
+    login: openLogin, doLogin, cgAdd: cageAdd, cgDone: cageDone,
+    reviewPull: () => { flushEventSave(); reviewPull = true; openPick = null; renderSheet(); $("#sheet").scrollTop = 0; },
+    cancelPull: () => { reviewPull = false; renderSheet(); },
+    scaleQty: () => { const f = num(prompt("Multiply all required quantities by:", "1.5")); if (f > 0) scaleQuantities(f, confirm("Round up to whole units?")); },
+    aiToggle: () => { ai.open = !ai.open; renderSheet(); if (ai.open) setTimeout(() => $("#aiPrompt")?.focus(), 50); },
+    aiSend, aiApply, aiDiscard: () => { ai.result = null; renderSheet(); },
     addMixer: () => { (evDraft.mixers ??= []).push({ name: "", qty: "", unit: "", price: "", note: "" }); saveEventNow(); renderSheet(); },
     addPack: () => { (evDraft.packlist ??= []).push({ name: "", qty: "", note: "" }); saveEventNow(); renderSheet(); },
     loadMixers: () => { const have = new Set((evDraft.mixers ??= []).map(m => m.name)); mixerList().forEach(n => have.has(n) || evDraft.mixers.push({ name: n, qty: "", unit: "", price: "", note: "" })); saveEventNow(); renderSheet(); },
