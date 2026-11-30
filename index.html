@@ -1177,7 +1177,7 @@ function stockSheetDoc(ev) {
   const short = { "Alcohol Fridge": "Fridge", "Office Shelf": "Shelf", "SAQ (to buy)": "SAQ" }, g = {};
   for (const r of rows) { const key = `${r.l.itemId}|${r.l.format}|${r.kk}`; (g[key] ??= { l: r.l, kk: r.kk, n: 0, src: [] }); g[key].n += r.n; g[key].src.push(`${short[r.src] || r.src} ${fmt(r.n)}`); }
   rows.length = 0; rows.push(...Object.values(g).map(x => ({ ...x, src: x.src.join(" · ") })));
-  const catOf = r => items[r.l.itemId]?.cat || "Other", ci = r => { const i = CATEGORIES.indexOf(catOf(r)); return i < 0 ? 99 : i; };
+  const catOf = r => items[r.l.itemId]?.category || "Other", ci = r => { const i = CATEGORIES.indexOf(catOf(r)); return i < 0 ? 99 : i; };
   rows.sort((a, b) => ci(a) - ci(b) || (items[a.l.itemId]?.name || a.l.name || "").localeCompare(items[b.l.itemId]?.name || b.l.name || "") || a.l.format.localeCompare(b.l.format));
   const tot = rows.reduce((a, r) => a + r.n, 0);
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stock sheet — ${esc(ev.name)}</title>${style}<style>
@@ -1269,7 +1269,7 @@ function renderEventSheet() {
     <div class="addline"><input id="addItem" list="itemNames" placeholder="Add an item (type to search)…" autocomplete="off"><select id="addFmt"><option value="">Format</option></select><input id="addQty" inputmode="decimal" placeholder="Qty"><button class="btn" data-a="addLine">Add</button></div>
     <div class="actions">
       <button class="btn ghost" data-a="scaleQty" ${(ev.lines || []).length ? "" : "disabled"}>× Multiply quantities</button>
-      <button class="btn ghost" data-a="copyShop" ${t.buy ? "" : "disabled"}>Copy shopping list</button>
+      <button class="btn ghost" data-a="copyShop" ${t.buy ? "" : "disabled"}>Copy shopping list</button><button class="btn ghost" data-a="shopPdf" ${t.buy ? "" : "disabled"}>Shopping list (PDF)</button>
       <button class="btn dark" data-a="reviewPull" ${(ev.lines || []).length ? "" : "disabled"}>Take from stock →</button>
     </div></div>
     ${cocktailsHTML(ev)}`;
@@ -1609,6 +1609,23 @@ async function closeEvent() {
   clearTimeout(saveTimer); saveTimer = null;
   await store.batch(ops); toast("Event closed — inventory updated"); renderSheet();
 }
+function openShoppingPdf() {
+  flushEventSave(); const ev = evDraft, style = (packListDoc(ev).match(/<style>[\s\S]*?<\/style>/) || [""])[0], logo = document.getElementById("logoImg")?.src || "";
+  const rows = []; for (const l of ev.lines || []) for (const kk of ["S", "N"]) { const q = num(l["buy" + kk]); if (q > 0) rows.push({ l, kk, q }); }
+  const catOf = r => items[r.l.itemId]?.category || "Other", ci = r => { const i = CATEGORIES.indexOf(catOf(r)); return i < 0 ? 99 : i; };
+  rows.sort((a, b) => ci(a) - ci(b) || lineName(a.l).localeCompare(lineName(b.l)));
+  const tot = rows.reduce((a, r) => a + r.q * num(r.l.price), 0), n = rows.reduce((a, r) => a + r.q, 0);
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shopping list — ${esc(ev.name)}</title>${style}<style>tr.cat td{background:#f3ebe3;color:#966A4D;font-weight:bold;text-transform:uppercase;letter-spacing:.1em;font-size:9.5px;padding:4px 6px}.tot td{font-weight:bold;border-top:2px solid #2E231C}</style></head><body>
+    <header><img src="${logo}"><div><h1>SHOPPING LIST</h1><div class="meta">${esc(ev.name)} · ${dOnly(ev.date)} · ${STAMP[evStamp(ev)]}</div></div></header>
+    <table><thead><tr><th style="width:28px"></th><th>Item</th><th>Format</th><th>Stamp</th><th class="r">Qty</th><th class="r">SAQ $ / unit</th><th class="r">Total (tax incl.)</th></tr></thead><tbody>
+    ${rows.map((r, i) => `${i === 0 || catOf(rows[i - 1]) !== catOf(r) ? `<tr class="cat"><td colspan="7">${esc(catOf(r))}</td></tr>` : ""}<tr><td><span class="bx"></span></td><td><b>${esc(items[r.l.itemId]?.name || r.l.name)}</b></td><td>${esc(r.l.format)}</td><td>${r.kk === "S" ? "Stamped" : "Not stamped"}</td><td class="r"><b>${fmt(r.q)}</b></td><td class="r">${num(r.l.price) ? money(num(r.l.price)) : "—"}</td><td class="r">${num(r.l.price) ? money(r.q * num(r.l.price)) : "—"}</td></tr>`).join("")}
+    <tr class="tot"><td></td><td colspan="3">Total · ${fmt(n)} units</td><td></td><td></td><td class="r">${money(tot)}</td></tr>
+    <tr><td></td><td colspan="5" style="color:#8a7b70">Before tax (÷ 1.14975)</td><td class="r">${money(tot / 1.14975)}</td></tr></tbody></table>
+    <div class="sign"><span>Bought by</span><span>Date</span><span>Receipt total</span></div></body></html>`;
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups to open the shopping list"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 600);
+}
 function copyShopping() {
   const mix = evStamp(evDraft) === "mix", out = [];
   for (const l of evDraft.lines) for (const kk of ["S", "N"]) { const q = num(l["buy" + kk]); if (q > 0)
@@ -1867,7 +1884,7 @@ $("#sheet").onclick = e => {
     loadMixers: () => { const have = new Set((evDraft.mixers ??= []).map(m => m.name)); mixerList().forEach(n => have.has(n) || evDraft.mixers.push({ name: n, qty: "", unit: "", price: "", note: "" })); saveEventNow(); renderSheet(); },
     loadPack: () => { const have = new Set((evDraft.packlist ??= []).map(m => m.name)); packTpl().forEach(n => have.has(n) || evDraft.packlist.push({ name: n, qty: "", note: "" })); saveEventNow(); renderSheet(); },
     addIng: () => $("#ckIngs").insertAdjacentHTML("beforeend", $("#ckIngs .ingrow").outerHTML.replace(/<option>[^<]*<\/option>/g, "").replace("</select>", '<option value="">Format</option></select>')),
-    addExtra: () => { (evDraft.extras ??= []).push({ label: "", qty: "", unit: "" }); saveEventNow(); renderSheet(); }, copyShop: copyShopping, closeEv: closeEvent, csvEvent: exportEventCSV,
+    addExtra: () => { (evDraft.extras ??= []).push({ label: "", qty: "", unit: "" }); saveEventNow(); renderSheet(); }, copyShop: copyShopping, shopPdf: openShoppingPdf, closeEv: closeEvent, csvEvent: exportEventCSV,
     undoPull: () => undoPhase("pull", "planning", "Put the bottles back in stock and go back to the required list?"),
     reopen: () => undoPhase("close", "out", "Reopen this event? The leftovers added back to stock will be removed again until you close it.")
   };
