@@ -1544,10 +1544,10 @@ function renderReceipt() {
       <td class="num">${old != null ? money(old) : "—"}</td><td class="num"><b>${nw ? money(nw) : "—"}</b>${d != null && Math.abs(d) >= .005 ? `<br><span class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${money(d)}</span>` : d != null ? `<br><span class="note">same</span>` : ""}</td></tr>`; }).join("");
   const nUpd = rc.lines.filter(l => l.use && findItem(l.item || "") && rcPriceIncl(l)).length;
   $("#sheet").innerHTML = `<div class="sheet-top"><h2>📷 Purchase receipt</h2><button class="close" data-a="rcBack">×</button></div>
-    <input type="file" id="rcFile" accept="image/*" style="display:none">
+    <input type="file" id="rcFile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
     <div class="grid2" style="grid-template-columns:minmax(220px,340px) 1fr;align-items:start">
-      <div>${rc.img ? `<img class="rcphoto" src="${rc.img}"><button class="btn ghost sm" data-a="rcPick" style="margin-top:8px;width:100%">Change photo</button>`
-        : `<div class="rcdrop" data-a="rcPick">📷 Take / choose a photo of the receipt</div>`}</div>
+      <div>${rc.img ? `<img class="rcphoto" src="${rc.img}"><label for="rcFile" class="btn ghost sm" style="margin-top:8px;width:100%;display:block;text-align:center;cursor:pointer">Change photo</label>`
+        : `<label for="rcFile" class="rcdrop" style="display:block">📷 Take / choose a photo of the receipt</label>`}</div>
       <div>
         <div class="grid2"><div class="field"><label>Store</label><input id="rcStore" value="${esc(rc.store)}"></div><div class="field"><label>Date</label><input id="rcDate" type="date" value="${esc(rc.date)}"></div></div>
         <div class="grid2"><div class="field"><label>Event (optional)</label><select id="rcEvSel"><option value="">— Not for an event (inventory) —</option>${evs.map(e => `<option value="${e.id}" ${e.id === rc.evId ? "selected" : ""}>${esc(e.name)} · ${dOnly(e.date)}</option>`).join("")}</select></div>
