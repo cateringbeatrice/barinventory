@@ -375,7 +375,10 @@ const firebaseConfig = {
 const LOCAL = firebaseConfig.apiKey === "PASTE_HERE";
 
 const C = { items: "bar_items", moves: "bar_movements", events: "bar_events", meta: "bar_meta", openings: "bar_openings", receipts: "bar_receipts", rcimg: "bar_receipt_images" };
-const LOCATIONS = ["Alcohol Fridge", "Office Shelf", "Estelle"];
+const LOCATIONS = ["Office Shelf", "Estelle"];
+/* The alcohol fridge was merged into the office shelf (Dec 2026): old data is read as Office Shelf */
+const fixLoc = l => l === "Alcohol Fridge" ? "Office Shelf" : l;
+function fixPicks(l) { if (!l?.picks) return l; const p = {}; for (const [k, v] of Object.entries(l.picks)) { const [L, st] = k.split("|"), nk = `${fixLoc(L)}|${st}`; p[nk] = p[nk] != null && p[nk] !== "" ? String(r2(num(p[nk]) + num(v))) : v; } l.picks = p; return l; }
 const CATEGORIES = ["White Wine","Red Wine","Rosé","Sparkling & Champagne","Beer","Vodka","Gin","Rum","Whisky & Scotch","Tequila","Cognac & Brandy","Liqueurs & Aperitifs","Other"];
 const DEFAULT_NAMES = ["Adam"];
 /* Prices are entered as SAQ prices (TPS 5% + TVQ 9.975% INCLUDED).
@@ -403,7 +406,7 @@ let evTab = "alcohol", reviewPull = false, ai = { open: false, loading: false, r
 const basicList = () => templates?.["Basic bar"] || DEFAULT_BASIC.map(([name, format]) => ({ name, format }));
 const STAMP = { S: "Stamped", N: "Not stamped", mix: "Mix" };
 const stTag = k => `<span class="st ${k}">${k === "S" ? "Stamped" : k === "N" ? "Not stamped" : "Mix"}</span>`;
-const F = "Alcohol Fridge", S = "Office Shelf";
+const F = "Office Shelf", S = "Office Shelf";
 const SPIRIT = ["750ml", "1.14L"], W = ["750ml"], BEER = ["Can 355ml", "Can 473ml", "Bottle 355ml"];
 const P = (fmts, prices = {}) => ({ formats: fmts, prices });
 const SEED = [
@@ -562,7 +565,7 @@ const INITIAL = [
    Estelle stock stays at Estelle. */
 const WINE_CATS = ["White Wine", "Red Wine", "Rosé", "Sparkling & Champagne"];
 const SHELF_EXTRA = ["Pineau des Charentes Reynac", "Chemineaud", "Torres Natureo 0%"];
-const defLoc = (cat, name) => WINE_CATS.includes(cat) || SHELF_EXTRA.includes(name) ? "Office Shelf" : "Alcohol Fridge";
+const defLoc = (cat, name) => WINE_CATS.includes(cat) || SHELF_EXTRA.includes(name) ? "Office Shelf" : "Office Shelf";
 SEED.forEach(r => { r[2] = defLoc(r[1], r[0]); });
 const CAT_OF = Object.fromEntries(SEED.map(r => [r[0], r[1]]));
 INITIAL.forEach(r => { if (r[3] !== E) r[3] = defLoc(CAT_OF[r[0]], r[0]); });
@@ -667,7 +670,7 @@ let items = {}, moves = [], events = {}, names = [...DEFAULT_NAMES], totals = {}
 let fmtSel = null, locSel = null;
 /* ---------- Staff sign-in & cage openings ---------- */
 const DEFAULT_STAFF = [{ name: "Adam", admin: true }, { name: "Dan" }, { name: "Karina" }, { name: "Alicia" }, { name: "Ben" }, { name: "Cuisine", team: true }];
-const DEFAULT_CAGES = [{ name: "Cage frigo", location: "Alcohol Fridge" }];
+const DEFAULT_CAGES = [{ name: "Cage", location: "Office Shelf" }];
 let staff = DEFAULT_STAFF, cages = DEFAULT_CAGES, openings = [], session = null, loginSel = null, opDraft = null;
 const SESSION_MIN = 15;
 async function pinHash(name, pin) {
@@ -749,14 +752,14 @@ const moveOp = (itemId, type, qty, extra = {}) => ({ op: "set", col: C.moves, id
     b.innerHTML = "<b>Test mode</b> — data is saved on this device only. Firebase will be connected when ready.";
   }
   await seedIfNeeded();
-  store.listen(C.items, docs => { items = {}; docs.forEach(d => items[d.id] = d); recomputeTotals(); renderAll(); });
-  store.listen(C.moves, docs => { moves = docs; recomputeTotals(); renderAll(); });
+  store.listen(C.items, docs => { items = {}; docs.forEach(d => { d.location = fixLoc(d.location); items[d.id] = d; }); recomputeTotals(); renderAll(); });
+  store.listen(C.moves, docs => { moves = docs; moves.forEach(m => { if (m.location) m.location = fixLoc(m.location); }); recomputeTotals(); renderAll(); });
   store.listen(C.receipts, docs => { receipts = docs; renderReceipts(); });
   store.listen(C.openings, docs => { openings = docs; renderOpenings(); if (sheetKind === "cage") renderSheet(); });
-  store.listen(C.events, docs => { events = {}; docs.forEach(d => events[d.id] = d); renderEvents(); refreshSheet(); });
+  store.listen(C.events, docs => { events = {}; docs.forEach(d => { (d.lines || []).forEach(fixPicks); events[d.id] = d; }); renderEvents(); refreshSheet(); });
   store.listenDoc(C.meta, "settings", d => { if (d && Array.isArray(d.names)) names = d.names;
     if (d?.params) params = { ...params, ...d.params };
-    if (Array.isArray(d?.staff)) staff = d.staff; if (Array.isArray(d?.cages)) cages = d.cages; renderUser(); renderOpenings(); if (d?.templates) templates = d.templates; renderSettings(); refreshSheet(); });
+    if (Array.isArray(d?.staff)) staff = d.staff; if (Array.isArray(d?.cages)) cages = d.cages.map(c => ({ ...c, location: fixLoc(c.location) })); renderUser(); renderOpenings(); if (d?.templates) templates = d.templates; renderSettings(); refreshSheet(); });
 })();
 
 async function seedIfNeeded() {
@@ -991,7 +994,7 @@ const evStamp = ev => ev.stamp || "N";
 const lineLoc = l => l.location || items[l.itemId]?.location || LOCATIONS[0];
 const lstock = (l, k) => stock(l.itemId, l.format, k, lineLoc(l));
 /* Each line takes stock from any location and stamp: l.picks = { "Estelle|S": qty, "Alcohol Fridge|N": qty, … } */
-const SHORTLOC = { "Alcohol Fridge": "Fridge", "Office Shelf": "Shelf", "Estelle": "Estelle" };
+const SHORTLOC = { "Alcohol Fridge": "Shelf", "Office Shelf": "Shelf", "Estelle": "Estelle" };
 let openPick = null;
 const picksOf = l => { if (l.picks) return l.picks; const p = {}, L = lineLoc(l);
   if (num(l.fromS)) p[`${L}|S`] = l.fromS; if (num(l.fromN)) p[`${L}|N`] = l.fromN; return p; };
@@ -1153,7 +1156,7 @@ function packListDoc(ev) {
   const nm = l => esc(items[l.itemId]?.name || l.name);
   const tbl = (rows, extra) => `<table><thead><tr><th style="width:28px"></th><th>Item</th><th>Format</th><th>Stamp</th><th class="r">Qty</th>${extra ? "<th class='r'>Est. $ (tax incl.)</th>" : ""}</tr></thead><tbody>
     ${rows.map(r => `<tr><td>${box}</td><td><b>${nm(r.l)}</b></td><td>${esc(r.l.format)}</td><td>${r.kk === "S" ? "Stamped" : "Not stamped"}</td><td class="r"><b>${q(r.n)}</b></td>${extra ? `<td class="r">${num(r.l.price) ? money(r.n * num(r.l.price)) : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
-  const order = ["Estelle", "Office Shelf", "Alcohol Fridge"];
+  const order = ["Estelle", "Office Shelf"];
   const locTitle = L => L === "Estelle" ? "Pick up at Estelle" : `Take from ${L}`;
   const sec = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(L => `<h2>${locTitle(L)} <small>${groups[L].reduce((a, r) => a + r.n, 0)} units</small></h2>${tbl(groups[L])}`).join("");
   const buyTot = buys.reduce((a, r) => a + r.n * num(r.l.price), 0);
@@ -1191,7 +1194,7 @@ function stockSheetDoc(ev) {
     for (const [key, v] of Object.entries(picksOf(l))) { const n = num(v); if (n > 0) { const [L, kk] = key.split("|"); rows.push({ l, kk, n, src: L }); } }
     for (const kk of ["S", "N"]) { const n = num(l["buy" + kk]); if (n > 0) rows.push({ l, kk, n, src: "SAQ (to buy)" }); }
   }
-  const short = { "Alcohol Fridge": "Fridge", "Office Shelf": "Shelf", "SAQ (to buy)": "SAQ" }, g = {};
+  const short = { "Office Shelf": "Shelf", "SAQ (to buy)": "SAQ" }, g = {};
   for (const r of rows) { const key = `${r.l.itemId}|${r.l.format}|${r.kk}`; (g[key] ??= { l: r.l, kk: r.kk, n: 0, src: [] }); g[key].n += r.n; g[key].src.push(`${short[r.src] || r.src} ${fmt(r.n)}`); }
   rows.length = 0; rows.push(...Object.values(g).map(x => ({ ...x, src: x.src.join(" · ") })));
   const catOf = r => items[r.l.itemId]?.category || "Other", ci = r => { const i = CATEGORIES.indexOf(catOf(r)); return i < 0 ? 99 : i; };
@@ -1455,7 +1458,7 @@ async function openCage() {
   opDraft = { item: "", format: "", stamp: stampSel || "N", qty: "1" };
   sheetKind = "cage"; $("#sheet").classList.remove("wide"); renderSheet(); $("#ov").classList.add("open");
 }
-const cageOf = name => cages.find(c => c.name === name) || cages[0] || { location: "Alcohol Fridge" };
+const cageOf = name => { const c = cages.find(c => c.name === name) || cages[0] || { location: "Office Shelf" }; return { ...c, location: fixLoc(c.location) }; };
 const opMoves = id => moves.filter(m => m.openingId === id).sort((a, b) => a.ts - b.ts);
 function renderCage() {
   const o = openings.find(x => x.id === session?.openingId);
@@ -1516,7 +1519,7 @@ function fileToJpeg(file, max = 1600) {
     img.onerror = () => ko(new Error("Could not read this photo")); img.src = url; });
 }
 function openReceipt(evId = "") {
-  rc = { evId: evId || "", img: "", thumb: "", lines: [], store: "SAQ", date: new Date().toISOString().slice(0, 10), total: "", inclTax: true, addStock: false, loc: "Alcohol Fridge", stamp: "S", updEvent: true, loading: false, error: "", note: "" };
+  rc = { evId: evId || "", img: "", thumb: "", lines: [], store: "SAQ", date: new Date().toISOString().slice(0, 10), total: "", inclTax: true, addStock: false, loc: "Office Shelf", stamp: "S", updEvent: true, loading: false, error: "", note: "" };
   sheetKind = "receipt"; currentId = null; $("#sheet").classList.add("wide"); renderSheet(); $("#ov").classList.add("open"); $("#sheet").scrollTop = 0;
 }
 function rcClose() { const ev = rc?.evId; rc = null; if (ev && events[ev]) openSheet("event", ev); else closeSheet(); }
@@ -1729,7 +1732,7 @@ function reviewHTML(ev) {
     for (const [key, v] of Object.entries(picksOf(l))) if (num(v) > 0) (groups[key.split("|")[0]] ??= []).push({ l, k: key.split("|")[1], n: num(v), over: num(v) > availKey(l, key) + 1e-9, avail: availKey(l, key) });
     for (const kk of ["S", "N"]) if (num(l["buy" + kk]) > 0) buys.push({ l, k: kk, n: num(l["buy" + kk]) });
   }
-  const order = ["Estelle", "Office Shelf", "Alcohol Fridge"];
+  const order = ["Estelle", "Office Shelf"];
   const tbl = (rows, buy) => `<div class="tablewrap"><table><thead><tr><th>Item</th><th>Format</th><th>Stamp</th><th class="num">Qty</th>${buy ? `<th class="num">Est. $ (tax incl.)</th>` : `<th class="num">Available</th>`}</tr></thead><tbody>
     ${rows.map(r => `<tr><td><b>${esc(items[r.l.itemId]?.name || r.l.name)}</b></td><td>${esc(r.l.format)}</td><td>${stTag(r.k)}</td><td class="num"><b class="${r.over ? "warn" : ""}">${fmt(r.n)}</b></td>
       ${buy ? `<td class="num">${num(r.l.price) ? money(r.n * num(r.l.price)) : "—"}</td>` : `<td class="num ${r.over ? "warn" : ""}">${fmt(r.avail)}</td>`}</tr>`).join("")}</tbody></table></div>`;
