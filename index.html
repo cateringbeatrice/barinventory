@@ -374,7 +374,7 @@ const firebaseConfig = {
 };
 const LOCAL = firebaseConfig.apiKey === "PASTE_HERE";
 
-const C = { items: "bar_items", moves: "bar_movements", events: "bar_events", meta: "bar_meta", openings: "bar_openings", receipts: "bar_receipts", rcimg: "bar_receipt_images" };
+const C = { items: "bar_items", moves: "bar_movements", events: "bar_events", meta: "bar_meta", openings: "bar_openings", receipts: "bar_receipts", rcimg: "bar_receipt_images", prices: "bar_price_history" };
 const LOCATIONS = ["Office Shelf", "Estelle"];
 /* The alcohol fridge was merged into the office shelf (Dec 2026): old data is read as Office Shelf */
 const fixLoc = l => l === "Alcohol Fridge" ? "Office Shelf" : l;
@@ -754,6 +754,7 @@ const moveOp = (itemId, type, qty, extra = {}) => ({ op: "set", col: C.moves, id
   await seedIfNeeded();
   store.listen(C.items, docs => { items = {}; docs.forEach(d => { d.location = fixLoc(d.location); items[d.id] = d; }); recomputeTotals(); renderAll(); });
   store.listen(C.moves, docs => { moves = docs; moves.forEach(m => { if (m.location) m.location = fixLoc(m.location); }); recomputeTotals(); renderAll(); });
+  store.listen(C.prices, docs => { priceHist = docs; if (sheetKind === "item") refreshSheet(); });
   store.listen(C.receipts, docs => { receipts = docs; renderReceipts(); });
   store.listen(C.openings, docs => { openings = docs; renderOpenings(); if (sheetKind === "cage") renderSheet(); });
   store.listen(C.events, docs => { events = {}; docs.forEach(d => { (d.lines || []).forEach(fixPicks); events[d.id] = d; }); renderEvents(); refreshSheet(); });
@@ -921,7 +922,7 @@ function renderItemSheet() {
       ${rows.slice().reverse().map(r => `<tr><td>${dt(r.ts)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}</td><td>${esc(r.event || "—")}</td><td>${esc(r.by || "—")}</td>
         <td class="mv ${r.type}">${mvCell(r)}</td><td><b>${fmt(r.after)}</b><div class="split">${esc(r.format)} ${r.stamp === "S" ? "stamped" : "not stamped"} @ ${esc(r.location)}: ${fmt(r.afterKey)}</div></td><td><button class="del" data-del="${esc(r.id)}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty" style="padding:16px">No movement yet.</div>`}
-    </div>`;
+    </div>${priceHistHtml(it)}`;
 }
 function renderItemEdit(it) {
   const isNew = !it; it = it || { name: "", category: CATEGORIES[0], location: LOCATIONS[0], unit: "btl", formats: ["750ml"], prices: {} };
@@ -974,7 +975,7 @@ async function saveItem() {
   if (currentId === "__new") {
     let id = slug(name) || "item"; if (items[id]) id += "-" + Date.now().toString(36);
     await put(C.items, id, { ...data, createdAt: Date.now() }); currentId = id;
-  } else await put(C.items, currentId, data, true);
+  } else { const ph = priceOps(items[currentId], prices, "Edited by hand"); await store.batch([{ op: "set", col: C.items, id: currentId, data, merge: true }, ...ph]); }
   editing = false; renderSheet(); toast("Item saved");
 }
 async function deleteItem() {
@@ -1509,7 +1510,28 @@ function renderOpenings() {
     : `<div class="empty">No cage opening yet. Sign in, then tap “🔓 Open cage”.</div>`;
 }
 /* ---------- Purchase receipts (photo → prices) ---------- */
-let receipts = [], rc = null;
+let receipts = [], rc = null, priceHist = [];
+/* Price history: one record per price change (item, format, old → new, when, who, source) */
+function priceOps(it, newPrices, source) {
+  const ops = [];
+  for (const [f, p] of Object.entries(newPrices || {})) { const old = it ? priceOf(it, f) : null, nw = p == null || p === "" ? null : r2(num(p));
+    if (nw == null || (old != null && Math.abs(old - nw) < .005)) continue;
+    ops.push({ op: "set", col: C.prices, id: store.newId(), data: { itemId: it?.id || "", itemName: it?.name || "", format: f, old: old ?? null, price: nw, ts: Date.now(), by: session?.display || byName(), source } }); }
+  return ops;
+}
+function priceHistHtml(it) {
+  const recs = priceHist.filter(h => h.itemId === it.id).sort((a, b) => a.ts - b.ts);
+  if (!recs.length) return `<div class="hist"><h3>Price history</h3><div class="empty" style="padding:12px">No price change recorded yet — every update (by hand or from a receipt) will be listed here.</div></div>`;
+  const byF = {}; recs.forEach(r => (byF[r.format] ??= []).push(r));
+  return `<div class="hist"><h3>Price history <span class="split">SAQ, tax incl.</span></h3>${Object.entries(byF).map(([f, rs]) => {
+    const pts = [rs[0].old ?? rs[0].price, ...rs.map(r => r.price)].filter(x => x != null), lo = Math.min(...pts), hi = Math.max(...pts), W = 220, H = 40;
+    const path = pts.length > 1 ? pts.map((v, i) => `${i ? "L" : "M"}${(i / (pts.length - 1) * W).toFixed(1)},${(H - 4 - (hi > lo ? (v - lo) / (hi - lo) : .5) * (H - 8)).toFixed(1)}`).join(" ") : "";
+    const first = pts[0], last = pts[pts.length - 1], d = last - first;
+    return `<div class="group" style="padding:10px 12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <b>${esc(f)} · now ${money(last)} ${pts.length > 1 ? `<span class="${d > 0 ? "up" : d < 0 ? "down" : "note"}">(${d > 0 ? "+" : ""}${money(d)} since ${money(first)})</span>` : ""}</b>
+      ${path ? `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${path}" fill="none" stroke="#966A4D" stroke-width="2"/></svg>` : ""}</div>
+      <div class="tablewrap" style="margin-top:6px"><table><tbody>${rs.slice().reverse().map(r => `<tr><td>${dt(r.ts)}</td><td>${r.old != null ? money(r.old) : "—"} → <b>${money(r.price)}</b></td><td class="split">${esc(r.source || "")}</td><td class="split">${esc(r.by || "")}</td></tr>`).join("")}</tbody></table></div></div>`; }).join("")}</div>`;
+}
 const TAXF = 1.14975;
 function fileToJpeg(file, max = 1600) {
   return new Promise((ok, ko) => { const img = new Image(), url = URL.createObjectURL(file);
@@ -1610,7 +1632,9 @@ async function rcApply(photoOnly = false) {
   for (const { l, it } of use) { const f = l.format || fmtsOf(it)[0]; (byIt[it.id] ??= { formats: [...fmtsOf(it)], prices: { ...(it.prices || {}) } });
     if (!byIt[it.id].formats.includes(f)) byIt[it.id].formats.push(f); byIt[it.id].prices[f] = rcPriceIncl(l);
     if (rc.addStock && num(l.qty) > 0) ops.push(moveOp(it.id, "add", num(l.qty), { stamp: rc.stamp, format: f, location: rc.loc, by: session.display, note: `Receipt ${rc.store} ${rc.date}`, receiptId: id })); }
-  for (const [iid, d] of Object.entries(byIt)) ops.push({ op: "set", col: C.items, id: iid, data: d, merge: true });
+  for (const [iid, d] of Object.entries(byIt)) { ops.push({ op: "set", col: C.items, id: iid, data: d, merge: true });
+    const it = items[iid], ch = {}; for (const { l, it: x } of use) if (x.id === iid) ch[l.format || fmtsOf(x)[0]] = rcPriceIncl(l);
+    ops.push(...priceOps(it, ch, `Receipt ${rc.store} ${rc.date}`.trim())); }
   const ev = rc.evId && events[rc.evId];
   if (ev && rc.updEvent && use.length) { const lines = structuredClone(ev.lines || []); let n = 0;
     for (const { l, it } of use) for (const x of lines) if (x.itemId === it.id && x.format === (l.format || fmtsOf(it)[0])) { x.price = String(rcPriceIncl(l)); n++; }
