@@ -191,6 +191,7 @@ nav{flex-wrap:wrap;align-items:center}
 .rcdrop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;background:var(--white);cursor:pointer;font-weight:700;color:var(--brown)}
 .sheet.wide td input.rcname{width:200px;text-align:left}#sheet .rcphoto{max-height:42vh}.sheet.wide td select{padding:6px;font-size:13px}
 tr.rcoff td{opacity:.45}.up{color:var(--red);font-weight:800}.down{color:var(--green);font-weight:800}
+html.nologin .loginonly{display:none!important}
 /* Events */
 .ev-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .ev-card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}
@@ -235,7 +236,7 @@ tr.rcoff td{opacity:.45}.up{color:var(--red);font-weight:800}.down{color:var(--g
   <button data-tab="events">Events</button>
   <button data-tab="history">History</button>
   <button data-tab="receipts">Receipts</button>
-  <button data-tab="openings">Openings</button>
+  <button data-tab="openings" class="loginonly">Openings</button>
   <button data-tab="settings">Settings</button>
   <div id="userBox" style="margin-left:auto;display:flex;gap:8px;align-items:center;padding-bottom:4px"></div>
 </nav>
@@ -292,14 +293,14 @@ tr.rcoff td{opacity:.45}.up{color:var(--red);font-weight:800}.down{color:var(--g
   <section class="view" id="v-settings">
     <div id="setLock" class="banner" style="display:none"></div>
     <div id="setBody">
-    <div class="group">
+    <div class="group loginonly">
       <h3>Staff & access codes</h3>
       <p class="sub">Each person signs in on the iPad with their 4-digit code; everything they take is signed with their name. <b>Team</b> accounts (e.g. Cuisine) share one code and must type who is taking.</p>
       <div id="staffList"></div>
       <div class="toolbar" style="margin-top:6px"><input class="search" id="newStaff" placeholder="Add a person or team…" style="max-width:280px">
         <label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="newStaffTeam"> Team (shared code)</label><button class="btn" id="addStaffBtn">Add</button></div>
     </div>
-    <div class="group">
+    <div class="group loginonly">
       <h3>Cages (locked storage)</h3>
       <div id="cageList"></div>
       <div class="toolbar" style="margin-top:6px"><input class="search" id="newCage" placeholder="Cage name, e.g. Cage frigo 2" style="max-width:280px">
@@ -673,6 +674,8 @@ const DEFAULT_STAFF = [{ name: "Adam", admin: true }, { name: "Dan" }, { name: "
 const DEFAULT_CAGES = [{ name: "Cage", location: "Office Shelf" }];
 let staff = DEFAULT_STAFF, cages = DEFAULT_CAGES, openings = [], session = null, loginSel = null, opDraft = null;
 const SESSION_MIN = 15;
+/* Staff codes / cage openings: switched OFF for now (Dec 2026) — set to true to turn them back on */
+const LOGIN_ON = false;
 async function pinHash(name, pin) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`tb-bar|${name}|${pin}`));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -680,9 +683,9 @@ async function pinHash(name, pin) {
 function loadSession() { try { const x = JSON.parse(sessionStorage.getItem("barinv_session")); if (x && Date.now() - x.last < SESSION_MIN * 60000) session = x; } catch {} }
 function touchSession() { if (session) { session.last = Date.now(); try { sessionStorage.setItem("barinv_session", JSON.stringify(session)); } catch {} } }
 function setSession(x) { session = x; if (x) touchSession(); else { try { sessionStorage.removeItem("barinv_session"); } catch {} } renderUser(); renderSettings(); }
-const isAdmin = () => !!session && !!staff.find(p => p.name === session.account)?.admin;
+const isAdmin = () => !LOGIN_ON || !!session && !!staff.find(p => p.name === session.account)?.admin;
 const noAdminYet = () => !staff.some(p => p.admin && p.pinHash);
-loadSession();
+loadSession(); if (!LOGIN_ON) document.documentElement.classList.add("nologin");
 setInterval(() => { if (session && Date.now() - session.last > SESSION_MIN * 60000) { setSession(null); toast("Signed out (inactive)"); } }, 30000);
 ["click", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => touchSession(), { passive: true }));
 let showEmpty = false, typeFilter = null;
@@ -909,7 +912,8 @@ function renderItemSheet() {
         <div class="qty"><button data-a="minus">−</button><input id="fQty" type="number" inputmode="decimal" step="any" min="0" value="${mode === "count" ? fmt(cur) : 1}"><button data-a="plus">+</button></div></div>
       <div class="field"><label>Event</label><input id="fEvent" list="evList" placeholder="e.g. BGO – Nov 18" value="${esc(pref.get("event"))}">
         <datalist id="evList">${eventNames().map(e => `<option value="${esc(e)}">`).join("")}</datalist></div>
-      <div class="field"><label>By</label>${session ? `<select id="fBy" disabled><option value="${esc(session.display)}">${esc(session.display)}</option></select><input id="fByOther" type="hidden" value="">` :
+      <div class="field"><label>By</label>${!LOGIN_ON ? `<select id="fBy">${names.map(n => `<option ${n === lastBy ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other" ${isOther ? "selected" : ""}>Other…</option></select>
+        <input id="fByOther" placeholder="Type a name" value="${isOther ? esc(lastBy) : ""}" style="display:${isOther ? "block" : "none"};margin-top:6px">` : session ? `<select id="fBy" disabled><option value="${esc(session.display)}">${esc(session.display)}</option></select><input id="fByOther" type="hidden" value="">` :
         `<button class="btn ghost" data-a="login" style="width:100%">🔒 Sign in to save</button><select id="fBy" style="display:none"><option></option></select><input id="fByOther" type="hidden">`}
         <span style="display:none"><select>${names.map(n => `<option ${n === lastBy ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other" ${isOther ? "selected" : ""}>Other…</option></select>
         </span></div>
@@ -946,11 +950,12 @@ async function saveMovement() {
   const it = items[currentId]; if (!it) return;
   const qty = num($("#fQty").value);
   if (qty < 0 || (mode !== "count" && qty === 0)) return toast("Enter a valid quantity");
-  if (!session) { openLogin(); return toast("Sign in first"); }
-  const by = session.display;
+  let by;
+  if (LOGIN_ON) { if (LOGIN_ON && !session) { openLogin(); return toast("Sign in first"); } by = session.display; }
+  else { by = $("#fBy").value === "__other" ? $("#fByOther").value.trim() : $("#fBy").value; if (!by) return toast("Who is doing this? (By)"); pref.set("by", by); }
   const event = $("#fEvent").value.trim(), note = $("#fNote").value.trim();
   pref.set("event", event);
-  try { await store.batch([moveOp(it.id, mode, qty, { event, by, note, stamp: stampSel, format: fmtSel, location: locSel, ...(session.openingId ? { openingId: session.openingId } : {}) })]);
+  try { await store.batch([moveOp(it.id, mode, qty, { event, by, note, stamp: stampSel, format: fmtSel, location: locSel, ...(session?.openingId ? { openingId: session.openingId } : {}) })]);
     const lbl = fmtSel + " " + STAMP[stampSel].toLowerCase() + " · " + locSel;
     toast(mode === "add" ? `+${fmt(qty)} ${lbl} added` : mode === "remove" ? `−${fmt(qty)} ${lbl} removed` : `Count saved: ${fmt(qty)} ${lbl}`);
   } catch (e) { toast("Error: " + e.message); }
@@ -1413,6 +1418,7 @@ function addLine() {
 /* ---------- Sign-in ---------- */
 function renderUser() {
   const b = document.getElementById("userBox"); if (!b) return;
+  if (!LOGIN_ON) { b.innerHTML = ""; return; }
   if (!session) { b.innerHTML = `<button class="btn sm" data-a="login">🔒 Sign in</button>`; return; }
   const open = session.openingId ? openings.find(o => o.id === session.openingId) : null;
   b.innerHTML = `<span class="userchip">👤 ${esc(session.display)}</span>
@@ -1622,7 +1628,7 @@ Catalog (name — formats (current price tax incl.)):\n${catalog}`;
   rc.loading = false; renderSheet();
 }
 async function rcApply(photoOnly = false) {
-  rcSync(); if (!session) { openLogin(); return toast("Sign in first"); }
+  rcSync(); if (LOGIN_ON && !session) { openLogin(); return toast("Sign in first"); }
   const use = photoOnly ? [] : rc.lines.map(l => ({ l, it: findItem(l.item || "") })).filter(x => x.l.use && x.it && rcPriceIncl(x.l));
   if (!photoOnly) {
     const txt = use.map(({ l, it }) => { const f = l.format || fmtsOf(it)[0], o = priceOf(it, f); return `• ${it.name} ${f}: ${o != null ? money(o) : "—"} → ${money(rcPriceIncl(l))}`; }).join("\n");
@@ -1631,7 +1637,7 @@ async function rcApply(photoOnly = false) {
   const ops = [], id = store.newId(), byIt = {};
   for (const { l, it } of use) { const f = l.format || fmtsOf(it)[0]; (byIt[it.id] ??= { formats: [...fmtsOf(it)], prices: { ...(it.prices || {}) } });
     if (!byIt[it.id].formats.includes(f)) byIt[it.id].formats.push(f); byIt[it.id].prices[f] = rcPriceIncl(l);
-    if (rc.addStock && num(l.qty) > 0) ops.push(moveOp(it.id, "add", num(l.qty), { stamp: rc.stamp, format: f, location: rc.loc, by: session.display, note: `Receipt ${rc.store} ${rc.date}`, receiptId: id })); }
+    if (rc.addStock && num(l.qty) > 0) ops.push(moveOp(it.id, "add", num(l.qty), { stamp: rc.stamp, format: f, location: rc.loc, by: byName(), note: `Receipt ${rc.store} ${rc.date}`, receiptId: id })); }
   for (const [iid, d] of Object.entries(byIt)) { ops.push({ op: "set", col: C.items, id: iid, data: d, merge: true });
     const it = items[iid], ch = {}; for (const { l, it: x } of use) if (x.id === iid) ch[l.format || fmtsOf(x)[0]] = rcPriceIncl(l);
     ops.push(...priceOps(it, ch, `Receipt ${rc.store} ${rc.date}`.trim())); }
@@ -1643,7 +1649,7 @@ async function rcApply(photoOnly = false) {
   if (rc.img) { const im = new Image(); im.src = rc.img; await im.decode().catch(() => {}); const c = document.createElement("canvas"), r = 220 / Math.max(im.width || 1, im.height || 1);
     c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); thumb = c.toDataURL("image/jpeg", .6);
     ops.push({ op: "set", col: C.rcimg, id, data: { img: rc.img } }); }
-  ops.push({ op: "set", col: C.receipts, id, data: { ts: Date.now(), by: session.display, store: rc.store, date: rc.date, total: num(rc.total) || null, note: rc.note,
+  ops.push({ op: "set", col: C.receipts, id, data: { ts: Date.now(), by: byName(), store: rc.store, date: rc.date, total: num(rc.total) || null, note: rc.note,
     eventId: rc.evId || "", eventName: ev?.name || "", thumb, updated: use.length, addedToStock: !!rc.addStock && use.length > 0,
     lines: rc.lines.map(l => ({ text: l.text, item: l.item, format: l.format, qty: num(l.qty), price: rcPriceIncl(l) || null, applied: !photoOnly && !!l.use && !!findItem(l.item || "") })) } });
   try { await store.batch(ops); } catch (e) { return toast("Save error: " + e.message); }
@@ -1769,7 +1775,7 @@ function reviewHTML(ev) {
     <div class="actions"><button class="btn ghost" data-a="cancelPull">← Back to the list</button><button class="btn dark" data-a="pull">Confirm — take from stock</button></div></div>`;
 }
 async function pullFromStock() {
-  if (!session) { openLogin(); return toast("Sign in first"); }
+  if (LOGIN_ON && !session) { openLogin(); return toast("Sign in first"); }
   const ev = evDraft, t = eventTotals(ev);
   ev.lines.forEach(syncFrom); reviewPull = false;
   const ops = [];
@@ -1789,7 +1795,7 @@ async function undoPhase(phase, newStatus, msg) {
   await store.batch(ops); toast("Done"); renderSheet();
 }
 async function closeEvent() {
-  if (!session) { openLogin(); return toast("Sign in first"); }
+  if (LOGIN_ON && !session) { openLogin(); return toast("Sign in first"); }
   const ev = evDraft, t = eventTotals(ev);
   if (t.missingEnd) return toast(`Enter the end count for all items (${t.missingEnd} missing)`);
   if (ev.lines.some(l => lineCalc(l).over)) return toast("End count is higher than what was brought");
